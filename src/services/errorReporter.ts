@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { escapeHtml, singleLine } from "@/lib/html";
 
 // Initialize Resend with the API key from environment variables
 const resend = new Resend(process.env.RESEND_API_KEY || "re_mock_key");
@@ -16,26 +17,29 @@ export async function sendErrorReport(errorMessage: string, context: string = "S
     return;
   }
 
+  // Both values can originate from the public /api/report-error endpoint: treat as untrusted.
+  const safeContext = singleLine(context).slice(0, 120);
+
   try {
     const data = await resend.emails.send({
       from: "EVRS Alerts <onboarding@resend.dev>", // Resend test email domain
       to: "filmfer@gmail.com", // Recipient as per requirements
-      subject: `Auto Electric Report System - ${context}`,
+      subject: `Auto Electric Report System - ${safeContext}`,
       html: `
         <div style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
           <h2 style="color: #ef4444;">🚨 EVRS System Alert</h2>
-          <p><strong>Context:</strong> ${context}</p>
+          <p><strong>Context:</strong> ${escapeHtml(safeContext)}</p>
           <p><strong>Time:</strong> ${new Date().toISOString()}</p>
           <hr style="border-top: 1px solid #e2e8f0;" />
           <h3 style="color: #1e293b;">Error Details:</h3>
           <pre style="background: #f8fafc; padding: 12px; border-radius: 4px; overflow-x: auto;">
-${errorMessage}
+${escapeHtml(errorMessage)}
           </pre>
         </div>
       `,
     });
-    
-    console.log("[Error Reporter] Alert sent successfully:", data);
+
+    console.log("[Error Reporter] Alert sent:", data?.error ? `error ${data.error.name}` : data?.data?.id);
     return data;
   } catch (error) {
     console.error("[Error Reporter] Failed to send email alert:", error);

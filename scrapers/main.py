@@ -2,9 +2,11 @@ import os
 import re
 import time
 import json
+import threading
 import feedparser
 import requests
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import urlparse
 from groq import Groq
 from supabase import create_client, Client
 from dotenv import load_dotenv
@@ -18,6 +20,7 @@ from agents_config import (
     get_alnum_vehicle_key,
     deduplicate_database_vehicles,
 )
+from provider_blocklist import BlocklistRefresher, mentions_blocked_provider, purge_blocked_reports
 
 # Load environment variables
 load_dotenv()
@@ -75,6 +78,15 @@ RSS_FEEDS = [
 ]
 
 
+def is_http_url(value: str) -> bool:
+    """True only for absolute http(s) URLs with a host (rejects javascript:, data:, relative links)."""
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
 def fetch_nhtsa_complaints():
     """Agent 2: Fetches public-domain owner complaints from the official US NHTSA API (24 EV models)."""
     complaints = []
@@ -98,6 +110,7 @@ def fetch_nhtsa_complaints():
                             "summary": summary[:800],
                             "link": f"https://www.nhtsa.gov/vehicle/{year}/{make}/{model}#odi-{odi_id}",
                             "published": datetime.now().isoformat(),
+                            "consulted_at": datetime.now(timezone.utc).isoformat(),
                             "agent_role": "reliability",
                         })
         except Exception as e:
@@ -128,6 +141,7 @@ def fetch_country_policy_agents_data():
                     "summary": summary[:1000],
                     "link": entry.link,
                     "published": getattr(entry, "published", datetime.now().isoformat()),
+                    "consulted_at": datetime.now(timezone.utc).isoformat(),
                     "agent_role": "policy",
                     "hint_country": country,
                 })
@@ -154,6 +168,7 @@ def fetch_rss_data():
                     "summary": summary[:1000],
                     "link": entry.link,
                     "published": getattr(entry, "published", datetime.now().isoformat()),
+                    "consulted_at": datetime.now(timezone.utc).isoformat(),
                     "agent_role": "review",
                 })
         except Exception as e:
@@ -172,6 +187,7 @@ def fetch_rss_data():
                     "summary": summary[:1000],
                     "link": entry.link,
                     "published": getattr(entry, "published", datetime.now().isoformat()),
+                    "consulted_at": datetime.now(timezone.utc).isoformat(),
                     "agent_role": "review",
                 })
         except Exception as e:
@@ -258,6 +274,7 @@ NON_CHAT_MODEL_KEYWORDS = (
 )
 
 CANDIDATE_MODELS = []
+_MODEL_LOCK = threading.Lock()
 
 
 def init_groq_models():
@@ -364,9 +381,11 @@ def analyze_with_free_fallback(prompt: str):
     """
     if GEMINI_API_KEY:
         try:
-            gem_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+            # Key goes in a header, not the query string, so it never appears in logged URLs/exceptions.
+            gem_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
             gem_resp = requests.post(
                 gem_url,
+                headers={"x-goog-api-key": GEMINI_API_KEY},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
@@ -442,8 +461,18 @@ def analyze_with_ai(text: str, hint_country: str = None):
     Text: {text}
     """
 
+    return call_llm_json(prompt)
+
+
+def call_llm_json(prompt: str):
+    """
+    Sends a prompt expecting a JSON object reply. Rotates Groq models on rate limits / missing models,
+    then falls back to free providers. Thread-safe for the shared model pool.
+    """
     if groq_client:
-        for model_name in list(CANDIDATE_MODELS):
+        with _MODEL_LOCK:
+            model_queue = list(CANDIDATE_MODELS)
+        for model_name in model_queue:
             try:
                 try:
                     response = groq_client.chat.completions.create(
@@ -478,15 +507,17 @@ def analyze_with_ai(text: str, hint_country: str = None):
                     or "404" in err_lower
                 ):
                     print(f"Model '{model_name}' unavailable. Removing from pool...")
-                    if model_name in CANDIDATE_MODELS and len(CANDIDATE_MODELS) > 1:
-                        CANDIDATE_MODELS.remove(model_name)
+                    with _MODEL_LOCK:
+                        if model_name in CANDIDATE_MODELS and len(CANDIDATE_MODELS) > 1:
+                            CANDIDATE_MODELS.remove(model_name)
                     continue
 
                 if "429" in err_lower or "rate_limit" in err_lower or "rate limit" in err_lower:
                     print(f"Rate limit hit on '{model_name}', rotating model to back of queue...")
-                    if model_name in CANDIDATE_MODELS and len(CANDIDATE_MODELS) > 1:
-                        CANDIDATE_MODELS.remove(model_name)
-                        CANDIDATE_MODELS.append(model_name)
+                    with _MODEL_LOCK:
+                        if model_name in CANDIDATE_MODELS and len(CANDIDATE_MODELS) > 1:
+                            CANDIDATE_MODELS.remove(model_name)
+                            CANDIDATE_MODELS.append(model_name)
                     time.sleep(1.5)
                     continue
 
@@ -529,7 +560,7 @@ def update_vehicle_stats(vehicle_id: str, new_range_km=None):
         print(f"Warning: could not update vehicle stats: {e}")
 
 
-def save_to_supabase(data, link):
+def save_to_supabase(data, link, consulted_at=None):
     """Saves the structured data to Supabase (vehicles, reports, and stats) and returns True if successful."""
     if not supabase:
         print("Supabase credentials missing. Mocking save operation...")
@@ -573,8 +604,8 @@ def save_to_supabase(data, link):
                 if get_alnum_vehicle_key(ev.get('brand', ''), ev.get('model', '')) == target_key:
                     vehicle_id = ev['id']
                     break
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"Warning: vehicle lookup failed for {brand} {model}, falling back to upsert: {e}")
 
         if not vehicle_id:
             vehicle_res = supabase.table('vehicles').upsert(
@@ -589,21 +620,24 @@ def save_to_supabase(data, link):
             report_payload = {
                 "vehicle_id": vehicle_id,
                 "type": report_type,
-                "description": data.get('description', ''),
+                "description": str(data.get('description') or '')[:5000],
                 "source_link": link,
                 "source_count": 1,
                 "report_date": datetime.now().strftime("%Y-%m-%d"),
                 "language_original": (data.get('language_original') or 'EN')[:10],
                 "contradictory_info": contradictory_info,
                 "estimated_range_km": estimated_range_km,
+                "consulted_at": consulted_at or datetime.now(timezone.utc).isoformat(),
             }
 
             # 2. Insert Report (fallback without optional columns if DB migration hasn't been applied yet)
             try:
                 supabase.table('reports').insert(report_payload).execute()
-            except Exception:
+            except Exception as e:
+                print(f"Warning: report insert failed ({e}); retrying without optional columns.")
                 report_payload.pop("contradictory_info", None)
                 report_payload.pop("estimated_range_km", None)
+                report_payload.pop("consulted_at", None)
                 supabase.table('reports').insert(report_payload).execute()
 
             # 3. Update Vehicle Stats
@@ -649,7 +683,8 @@ def send_summary_email(new_count, total_count):
                 "to": "filmfer@gmail.com",
                 "subject": f"EVRS Weekly Report: {new_count} New Registries Added",
                 "html": html_content
-            }
+            },
+            timeout=20,
         )
         if response.status_code in [200, 201]:
             print("Summary email sent successfully.")
@@ -662,17 +697,36 @@ def main():
     print("Starting EVRS Scraper Agent...")
     if supabase:
         deduplicate_database_vehicles(supabase, normalize_brand_and_model)
+
+    # Background job: refresh the worldwide vehicle-history provider blocklist while feeds are fetched.
+    blocklist = BlocklistRefresher(
+        supabase, call_llm_json, build_google_news_rss_url, set(BRAND_ALIASES.values())
+    ).start()
+
     articles = fetch_rss_data()
     print(f"Found {len(articles)} articles.")
+
+    # Give discovery a bounded head start before LLM analysis competes for the same rate limits.
+    if not blocklist.wait(timeout=float(os.getenv("BLOCKLIST_WAIT_SECONDS", "300"))):
+        print("[Blocklist] Discovery still running; continuing with seed + stored providers for now.")
+    if os.getenv("PURGE_BLOCKED_REPORTS") == "1":
+        purge_blocked_reports(supabase, blocklist.matcher())
+
     new_registries = 0
+    blocked_count = 0
     
     for idx, article in enumerate(articles):
         if new_registries >= MAX_REGISTRIES_PER_RUN:
             print(f"\nAtingido o limite configurado de novos registos ({MAX_REGISTRIES_PER_RUN}). A parar scraper...")
             break
             
-        link = article['link']
-        
+        link = (article.get('link') or '').strip()
+
+        # Links are rendered as hrefs/iframes in the web UI: accept only absolute http(s) URLs.
+        if not is_http_url(link):
+            print(f"[{idx+1}/{len(articles)}] Skipped (invalid link): {link[:80]!r}")
+            continue
+
         # Check for duplication before using Groq API
         if supabase:
             try:
@@ -681,8 +735,14 @@ def main():
                     print(f"[{idx+1}/{len(articles)}] Skipped (Already processed): {link}")
                     continue
             except Exception as e:
-                pass
+                print(f"Warning: duplicate check failed for {link}: {e}")
                 
+        # Partner/competitor policy: never publish content referencing vehicle-history providers.
+        if mentions_blocked_provider(blocklist.matcher(), article.get('title', ''), article.get('summary', ''), link):
+            blocked_count += 1
+            print(f"[{idx+1}/{len(articles)}] Blocked (references a vehicle-history provider).")
+            continue
+
         # Zero-token pre-filter to skip non-car articles (e-bikes, scooters, mowers, power stations)
         if not should_analyze_article(article.get('title', ''), article.get('summary', '')):
             print(f"[{idx+1}/{len(articles)}] Pre-filtered (Non-car/irrelevant): {article['title'][:50]}...")
@@ -694,14 +754,25 @@ def main():
 
         extracted_data = analyze_with_ai(text_to_analyze, hint_country=hint_country)
         
-        if extracted_data and 'error' not in extracted_data:
+        if isinstance(extracted_data, dict) and 'error' not in extracted_data:
             if 'brand' in extracted_data and 'model' in extracted_data:
-                print(f" -> Extracted: {extracted_data['brand']} {extracted_data['model']} | {extracted_data['type']}")
-                if save_to_supabase(extracted_data, link):
+                print(f" -> Extracted: {extracted_data['brand']} {extracted_data['model']} | {extracted_data.get('type')}")
+                if mentions_blocked_provider(
+                    blocklist.matcher(),
+                    str(extracted_data.get('description') or ''),
+                    str(extracted_data.get('brand') or ''),
+                    str(extracted_data.get('model') or ''),
+                ):
+                    blocked_count += 1
+                    print(" -> Blocked (generated summary references a vehicle-history provider).")
+                    continue
+                if save_to_supabase(extracted_data, link, article.get('consulted_at')):
                     new_registries += 1
         else:
             print(" -> Ignored (Not relevant or error).")
             
+    print(f"Blocked {blocked_count} articles referencing vehicle-history providers.")
+
     # Fetch total amount of registries
     total_registries = 0
     if supabase:
@@ -718,7 +789,7 @@ def main():
         with open(heartbeat_path, "w", encoding="utf-8") as f:
             json.dump(
                 {
-                    "last_run_utc": datetime.utcnow().isoformat() + "Z",
+                    "last_run_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
                     "new_registries_added": new_registries,
                     "total_registries_in_db": total_registries,
                 },

@@ -1,13 +1,31 @@
+const MAX_BUCKETS = 10_000;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
+/**
+ * Client IP for rate limiting. On Vercel `x-real-ip` is set by the platform and cannot be
+ * spoofed; `x-forwarded-for` is only a fallback for other hosts.
+ */
 export function getClientIp(request: Request): string {
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0].trim();
-  }
-  return request.headers.get("x-real-ip") || "unknown";
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return "unknown";
 }
 
+function pruneBuckets(now: number): void {
+  for (const [key, bucket] of rateBuckets) {
+    if (now > bucket.resetAt) rateBuckets.delete(key);
+  }
+  // Still too many live buckets (e.g. IP-rotation flood): drop oldest insertions.
+  while (rateBuckets.size >= MAX_BUCKETS) {
+    const oldest = rateBuckets.keys().next().value;
+    if (oldest === undefined) break;
+    rateBuckets.delete(oldest);
+  }
+}
+
+/** Fixed-window, per-instance rate limiter. Returns false when the caller is over the limit. */
 export function checkRateLimit(
   ip: string,
   bucketName: string,
@@ -19,6 +37,7 @@ export function checkRateLimit(
   const existing = rateBuckets.get(key);
 
   if (!existing || now > existing.resetAt) {
+    if (rateBuckets.size >= MAX_BUCKETS) pruneBuckets(now);
     rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }
@@ -31,56 +50,15 @@ export function checkRateLimit(
   return true;
 }
 
-export function escapeHtml(str: string): string {
-  return (str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+/**
+ * Requires `Content-Type: application/json`. Cross-site pages cannot send that header without
+ * a CORS preflight (which these routes do not grant), so this blocks cross-origin form/beacon abuse.
+ */
+export function isJsonRequest(request: Request): boolean {
+  return (request.headers.get("content-type") || "").toLowerCase().startsWith("application/json");
 }
 
-/**
- * Validates that a target URL is a safe public HTTP/HTTPS URL and blocks
- * SSRF attempts against private/internal/loopback/metadata IP ranges.
- */
-export function isSafePublicUrl(urlString: string): boolean {
-  try {
-    const parsed = new URL(urlString);
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-      return false;
-    }
-
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "0.0.0.0" ||
-      host === "[::1]" ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal") ||
-      host.endsWith(".localhost")
-    ) {
-      return false;
-    }
-
-    // Check IPv4 private / loopback / link-local metadata ranges
-    const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (ipv4Match) {
-      const [, a, b] = ipv4Match.map(Number);
-      if (
-        a === 127 ||
-        a === 10 ||
-        a === 0 ||
-        (a === 169 && b === 254) ||
-        (a === 192 && b === 168) ||
-        (a === 172 && b >= 16 && b <= 31)
-      ) {
-        return false;
-      }
-    }
-
-    return host.includes(".");
-  } catch {
-    return false;
-  }
+/** Returns the value if it is a string, otherwise "". */
+export function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }

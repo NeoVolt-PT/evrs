@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/lib/supabase";
+import { filterBlockedReports, loadBlockedProviderTerms } from "@/lib/providerBlocklist";
 import {
   getCanonicalVehicleKey,
   isValidCarBrandAndModel,
@@ -126,12 +127,18 @@ export default function ComparePage() {
     ) {
       const entry = vehicles.find((v) => v.key === key);
       if (!entry) return;
-      const { data } = await supabase
-        .from("reports")
-        .select("type, contradictory_info, estimated_range_km")
-        .in("vehicle_id", entry.ids);
+      const [{ data }, blockRegex] = await Promise.all([
+        supabase
+          .from("reports")
+          .select("type, contradictory_info, estimated_range_km, description, source_link")
+          .in("vehicle_id", entry.ids),
+        loadBlockedProviderTerms(),
+      ]);
 
-      const reps = (data || []) as GaugeReportItem[];
+      const reps = filterBlockedReports(
+        (data || []) as (GaugeReportItem & { description?: string | null; source_link?: string | null })[],
+        blockRegex
+      );
       setRep(reps);
       const validRanges = reps
         .map((r) => (typeof r.estimated_range_km === "number" ? r.estimated_range_km : null))
