@@ -1,5 +1,6 @@
+// GA4 measurement ID (loaded via gtag.js in GoogleAnalytics.tsx, only after cookie consent).
 export const GA_MEASUREMENT_ID =
-  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-K66B5WN0G4";
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-8YP31S2J9T";
 
 declare global {
   interface Window {
