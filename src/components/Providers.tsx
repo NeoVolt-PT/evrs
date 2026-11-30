@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { frTranslation } from "@/lib/locales/fr";
 import { esTranslation } from "@/lib/locales/es";
 import { deTranslation } from "@/lib/locales/de";
+import { complianceTranslations } from "@/lib/locales/compliance";
 
 export type DistanceUnit = "km" | "miles";
 
@@ -130,7 +131,7 @@ const resources = {
       "faq_q2": "How is the 0–100 EVRS Race Gauge Index calculated?",
       "faq_a2": "The EVRS Index uses a volume-weighted Bayesian formula combining Positive owner feedback (+1.0), verified Real Range tests (+0.85), Mechanical issues (0.0), and high-severity Battery alerts (-0.15). Vehicles with higher report counts earn a High Volume confidence badge.",
       "faq_q3": "What should I check before buying a used electric car?",
-      "faq_a3": "Always inspect State of Health (SoH) battery diagnostics, fast-charging (DCFC) session stability, suspension/drive-unit noise, and official NHTSA/EU safety recalls—all of which are tracked per model in EVRS.",
+      "faq_a3": "Always inspect State of Health (SoH) battery diagnostics, fast-charging (DCFC) session stability, suspension/drive-unit noise, and official NHTSA/EU safety recalls.",
       "nav_about": "About",
       "nav_contact": "Contact",
       "about_badge": "About the Project & Author",
@@ -260,7 +261,7 @@ const resources = {
       "faq_q2": "Como é calculado o Índice EVRS de 0 a 100 no Manómetro?",
       "faq_a2": "O Índice EVRS utiliza uma fórmula Bayesiana ponderada pelo volume de dados, combinando relatos Positivos (+1.0), testes de Autonomia Real (+0.85), falhas Mecânicas (0.0) e alertas críticos de Bateria (-0.15).",
       "faq_q3": "O que devo verificar antes de comprar um carro elétrico usado?",
-      "faq_a3": "Verifique sempre o estado de saúde da bateria (SoH), estabilidade em carregamento rápido DC, histórico de recalls oficiais e eventuais ruídos na transmissão/suspensão — todos monitorizados por marca e modelo no EVRS.",
+      "faq_a3": "Verifique sempre o estado de saúde da bateria (SoH), estabilidade em carregamento rápido DC, histórico de recalls oficiais e eventuais ruídos na transmissão/suspensão.",
       "nav_about": "Sobre",
       "nav_contact": "Contacto",
       "about_badge": "Sobre o Projeto & Autor",
@@ -296,6 +297,11 @@ const resources = {
     translation: deTranslation
   }
 };
+
+// Merge consent / disclaimer / publication-metadata strings into each language.
+for (const lng of ["pt", "en", "fr", "es", "de"] as const) {
+  Object.assign(resources[lng].translation, complianceTranslations[lng]);
+}
 
 if (!i18n.isInitialized) {
   i18n

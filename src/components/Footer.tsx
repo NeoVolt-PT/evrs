@@ -3,6 +3,8 @@
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
+import { openConsentBanner } from "@/lib/consent";
+import Disclaimer from "@/components/Disclaimer";
 
 export default function Footer() {
   const { t, i18n } = useTranslation();
@@ -36,6 +38,13 @@ export default function Footer() {
             <Link href="/contact" className="text-gray-300 hover:text-primary underline">
               {t("nav_contact")}
             </Link>
+            <button
+              type="button"
+              onClick={openConsentBanner}
+              className="text-gray-300 hover:text-primary underline"
+            >
+              {t("consent_manage")}
+            </button>
           </div>
         </div>
 
@@ -115,6 +124,7 @@ export default function Footer() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 mt-6 pt-4 border-t border-border/50 text-center space-y-2">
+        <Disclaimer compact />
         <p className="text-[11px] text-gray-500 max-w-3xl mx-auto">
           {t("affiliate_disclosure")}
         </p>

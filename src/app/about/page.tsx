@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import Disclaimer from "@/components/Disclaimer";
 
 export default function AboutPage() {
   const { t } = useTranslation();
@@ -25,6 +26,8 @@ export default function AboutPage() {
           {t("new_search")}
         </Link>
       </div>
+
+      <Disclaimer />
 
       {/* Author Card: Filipe Fernandes & jfilipefernandes.com */}
       <div className="glow-card p-6 md:p-8 rounded-2xl bg-card/80 border border-border space-y-6">

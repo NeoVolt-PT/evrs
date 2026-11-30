@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { sendErrorReport } from "@/services/errorReporter";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp, isJsonRequest } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   try {
+    if (!isJsonRequest(request)) {
+      return NextResponse.json({ ok: false }, { status: 415 });
+    }
+
     const ip = getClientIp(request);
     if (!checkRateLimit(ip, "report-error", 5, 600_000)) {
       return NextResponse.json({ ok: false }, { status: 429 });

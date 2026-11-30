@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useUnit } from "@/components/Providers";
+import { getServerTheme, getTheme, setTheme, subscribeTheme } from "@/lib/theme";
 
 function FlagIcon({ code }: { code: string }) {
   if (code === "pt") {
@@ -99,6 +100,40 @@ function FlagIcon({ code }: { code: string }) {
   );
 }
 
+/** Shared pill style for every top-bar control (VS, Incentives, units, language, theme). */
+const PILL =
+  "px-2.5 py-1 rounded-full border transition text-xs font-semibold inline-flex items-center gap-1 cursor-pointer";
+
+function ThemeToggle() {
+  const { t } = useTranslation();
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
+  const next = theme === "dark" ? "light" : "dark";
+  const label = next === "light" ? t("theme_to_light") : t("theme_to_dark");
+
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(next)}
+      title={label}
+      aria-label={label}
+      className={`${PILL} bg-orange-900/30 text-orange-300 border-orange-500/40 hover:bg-orange-900/50`}
+    >
+      {theme === "dark" ? (
+        // Sun: switch to light
+        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        // Moon: switch to dark
+        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 const LANGUAGES = [
   { code: "pt", label: "PT", name: "Português" },
   { code: "en", label: "EN", name: "English" },
@@ -142,7 +177,7 @@ export default function Header() {
         <div className="flex items-center gap-3 sm:gap-4 text-sm">
           <Link
             href="/compare"
-            className="px-2.5 py-1 rounded-full bg-emerald-900/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/50 transition text-xs font-semibold hidden md:inline-flex items-center gap-1"
+            className={`${PILL} bg-emerald-900/30 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/50 hidden! md:inline-flex!`}
           >
             <svg
               className="w-3.5 h-3.5 text-white"
@@ -160,7 +195,7 @@ export default function Header() {
           </Link>
           <Link
             href="/results?brand=Incentives"
-            className="px-2.5 py-1 rounded-full bg-purple-900/30 text-purple-300 border border-purple-500/40 hover:bg-purple-900/50 transition text-xs font-semibold"
+            className={`${PILL} bg-purple-900/30 text-purple-300 border-purple-500/40 hover:bg-purple-900/50`}
           >
             {t("nav_incentives")}
           </Link>
@@ -181,22 +216,26 @@ export default function Header() {
             type="button"
             onClick={toggleUnit}
             title={t("unit_toggle_tooltip")}
-            className="flex px-3 py-1 rounded bg-background border border-border hover:bg-border/50 transition font-medium"
+            className={`${PILL} bg-blue-900/30 text-blue-300 border-blue-500/40 hover:bg-blue-900/50`}
           >
             {unit.toUpperCase()}
           </button>
+
+          <ThemeToggle />
 
           {/* Language Dropdown with Flags & Initials */}
           <div ref={dropdownRef} className="relative">
             <button
               type="button"
               onClick={() => setOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded bg-background border border-border hover:border-primary/60 transition font-semibold text-xs sm:text-sm cursor-pointer"
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              className={`${PILL} gap-1.5 bg-teal-900/30 text-teal-300 border-teal-500/40 hover:bg-teal-900/50`}
             >
               <FlagIcon code={currentLang.code} />
               <span>{currentLang.label}</span>
               <svg
-                className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+                className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

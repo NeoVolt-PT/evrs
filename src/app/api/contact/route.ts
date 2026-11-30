@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { checkRateLimit, escapeHtml, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp, isJsonRequest, str } from "@/lib/rateLimit";
+import { escapeHtml, singleLine } from "@/lib/html";
+
+// Pragmatic shape check (not full RFC 5322): one @, no whitespace, dotted domain.
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 
 export async function POST(request: Request) {
   try {
+    if (!isJsonRequest(request)) {
+      return NextResponse.json({ ok: false, error: "Unsupported content type" }, { status: 415 });
+    }
+
     const ip = getClientIp(request);
     if (!checkRateLimit(ip, "contact-form", 4, 600_000)) {
       return NextResponse.json(
@@ -12,23 +20,31 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) ?? {};
+    } catch {
+      return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+    }
 
     // Honeypot anti-bot field: if filled by a spam bot, silently succeed without sending email
-    if (body?.website_url && String(body.website_url).trim() !== "") {
+    if (body.website_url && String(body.website_url).trim() !== "") {
       return NextResponse.json({ ok: true });
     }
 
-    const name = (body?.name || "").trim().slice(0, 120);
-    const email = (body?.email || "").trim().slice(0, 160);
-    const subject = (body?.subject || "Contacto via EVRS (neovolt.app)").trim().slice(0, 200);
-    const message = (body?.message || "").trim().slice(0, 4000);
+    const name = singleLine(str(body.name)).slice(0, 120);
+    const email = str(body.email).trim().slice(0, 160);
+    const subject = singleLine(str(body.subject) || "Contacto via EVRS (neovolt.app)").slice(0, 200);
+    const message = str(body.message).trim().slice(0, 4000);
 
     if (!name || !email || !message) {
       return NextResponse.json(
         { ok: false, error: "Missing required fields" },
         { status: 400 }
       );
+    }
+    if (!EMAIL_RE.test(email)) {
+      return NextResponse.json({ ok: false, error: "Invalid email address" }, { status: 400 });
     }
 
     const htmlBody = `
@@ -58,6 +74,8 @@ export async function POST(request: Request) {
         });
         if (!res.error) {
           sentViaResend = true;
+        } else {
+          console.error("[Contact API] Resend rejected message:", res.error.name, res.error.message);
         }
       } catch (resendErr) {
         console.error("[Contact API] Resend error:", resendErr);
@@ -83,15 +101,24 @@ export async function POST(request: Request) {
             message,
             _template: "table",
           }),
+          signal: AbortSignal.timeout(10_000),
         });
         if (formSubmitRes.ok) {
           sentViaResend = true;
+        } else {
+          console.error("[Contact API] FormSubmit fallback HTTP", formSubmitRes.status);
         }
       } catch (fallbackErr) {
         console.error("[Contact API] FormSubmit fallback error:", fallbackErr);
       }
     }
 
+    if (!sentViaResend) {
+      return NextResponse.json(
+        { ok: false, error: "Message could not be delivered. Please try again later." },
+        { status: 502 }
+      );
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[Contact API] Failed to process contact form:", error);

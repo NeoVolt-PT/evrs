@@ -321,16 +321,16 @@ def deduplicate_database_vehicles(supabase, normalize_fn):
                     try:
                         supabase.table("vehicles").delete().eq("id", v["id"]).execute()
                         invalid_deleted += 1
-                    except Exception:
-                        pass
+                    except Exception as del_err:
+                        print(f"[Dedup] Could not delete invalid vehicle {v['id']}: {del_err}")
                     continue
                 norm_b, norm_m = normalize_fn(raw_b, raw_m)
                 if not norm_m:
                     try:
                         supabase.table("vehicles").delete().eq("id", v["id"]).execute()
                         invalid_deleted += 1
-                    except Exception:
-                        pass
+                    except Exception as del_err:
+                        print(f"[Dedup] Could not delete invalid vehicle {v['id']}: {del_err}")
                     continue
             key = get_alnum_vehicle_key(norm_b, norm_m)
             groups.setdefault(key, []).append((v, norm_b, norm_m))

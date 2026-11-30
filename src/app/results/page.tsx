@@ -21,7 +21,29 @@ import {
 } from "@/lib/validBrands";
 import { convertUnitsInText } from "@/lib/unitConverter";
 import { trackEvent } from "@/lib/analytics";
+import { safeHttpUrl } from "@/lib/html";
+import { filterBlockedReports, loadBlockedProviderTerms } from "@/lib/providerBlocklist";
+import Disclaimer from "@/components/Disclaimer";
 import Link from "next/link";
+
+/** Formats an ISO date/time in the UI language; returns "" for missing/invalid values. */
+function formatDateTime(value: string | null | undefined, locale: string, withTime = true): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return withTime
+    ? d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })
+    : d.toLocaleDateString(locale, { dateStyle: "medium" });
+}
+
+/** Hostname without "www." for a compact link label. */
+function linkLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
 
 const clientTranslationCache = new Map<string, string>();
 
@@ -34,6 +56,10 @@ interface ReportItem {
   description_en?: string;
   source_link?: string | null;
   report_date: string;
+  /** When the scraper fetched the source (falls back to report_date for older rows). */
+  consulted_at?: string | null;
+  /** When the row was inserted into the database. */
+  created_at?: string | null;
   language_original?: string;
   contradictory_info?: boolean;
   estimated_range_km?: number | null;
@@ -216,7 +242,6 @@ const DATE_LOCALES: Record<string, string> = {
 };
 
 function ReportCard({ report }: { report: ReportItem }) {
-  const [isExpanded, setIsExpanded] = useState(false);
   const { t, i18n } = useTranslation();
   const { formatRangeKm } = useUnit();
   const rawLang = (i18n.language || "pt").slice(0, 2).toLowerCase();
@@ -289,22 +314,15 @@ function ReportCard({ report }: { report: ReportItem }) {
       ? localizeCountryName(report.country, lang)
       : report.vehicle_brand;
 
-  const getEmbedUrl = (url: string) => {
-    try {
-      const urlObj = new URL(url);
-      if (urlObj.hostname.includes("youtube.com") || urlObj.hostname.includes("youtu.be")) {
-        const videoId =
-          urlObj.searchParams.get("v") ||
-          (urlObj.hostname.includes("youtu.be") ? urlObj.pathname.slice(1) : "");
-        if (videoId) {
-          return `https://www.youtube.com/embed/${videoId}`;
-        }
-      }
-      return `/api/source-preview?url=${encodeURIComponent(url)}`;
-    } catch {
-      return `/api/source-preview?url=${encodeURIComponent(url)}`;
-    }
-  };
+  const sourceLink = safeHttpUrl(report.source_link);
+  const dateLocale = DATE_LOCALES[lang] || "pt-PT";
+  const consultedLabel = report.consulted_at
+    ? formatDateTime(report.consulted_at, dateLocale)
+    : formatDateTime(report.report_date, dateLocale, false);
+  const addedLabel = formatDateTime(report.created_at, dateLocale);
+  // Curated static entries are not database publications and cannot be removed via request.
+  const isDbPublication = Boolean(report.created_at);
+  const removalHref = `/contact?${new URLSearchParams({ ref: report.id }).toString()}`;
 
   const getTypeLabel = (type: string) => {
     if (type === "Real Range") return t("type_real_range");
@@ -402,53 +420,54 @@ function ReportCard({ report }: { report: ReportItem }) {
         })()}
       </div>
       
-      {report.source_link && (
-        <div className="mt-4 pt-3 border-t border-border/50 text-xs">
-          <button 
-            type="button"
-            onClick={() => {
-              const nextState = !isExpanded;
-              setIsExpanded(nextState);
-              if (nextState) {
-                trackEvent("view_original_source", {
-                  brand: report.vehicle_brand || "Unknown",
-                  model: report.vehicle_model || "All",
-                  category: report.type,
-                  source_url: report.source_link,
-                });
-              }
-            }}
-            className="text-primary hover:underline flex items-center gap-1"
-          >
-            {isExpanded ? t("hide_original_source") : t("show_original_source")}
-            <svg className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-        </div>
-      )}
-
-      {isExpanded && report.source_link && (
-        <div className="mt-4 w-full rounded-md overflow-hidden border border-border bg-black/20 flex flex-col">
-          <div className="relative w-full" style={{ height: "600px", overflow: "auto" }}>
-            <iframe 
-              src={getEmbedUrl(report.source_link)} 
-              className="absolute inset-0 w-full h-[1500px] bg-white/5"
-              style={{ border: "none" }}
-              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-top-navigation"
-              title={t("original_source_title")}
-              loading="lazy"
-            />
+      <dl className="mt-4 pt-3 border-t border-border/50 text-xs text-gray-400 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
+        {sourceLink && (
+          <div className="sm:col-span-2 flex flex-wrap gap-1.5">
+            <dt className="text-gray-500">{t("source_publication")}:</dt>
+            <dd className="min-w-0">
+              <a
+                href={sourceLink}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                onClick={() =>
+                  trackEvent("view_original_source", {
+                    brand: report.vehicle_brand || "Unknown",
+                    model: report.vehicle_model || "All",
+                    category: report.type,
+                    source_url: sourceLink,
+                  })
+                }
+                className="text-primary font-medium hover:underline break-all"
+              >
+                {linkLabel(sourceLink)} ↗
+              </a>
+            </dd>
           </div>
-          <div className="bg-card p-3 text-center text-xs text-gray-400 border-t border-border flex items-center justify-center gap-2">
-            <span>{t("iframe_fallback_question")}</span>
-            <a href={report.source_link} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline flex items-center gap-1">
-              {t("open_new_tab")}
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-            </a>
+        )}
+        {consultedLabel && (
+          <div className="flex gap-1.5">
+            <dt className="text-gray-500">{t("consulted_at")}:</dt>
+            <dd>{consultedLabel}</dd>
           </div>
-        </div>
-      )}
+        )}
+        {addedLabel && (
+          <div className="flex gap-1.5">
+            <dt className="text-gray-500">{t("added_to_db")}:</dt>
+            <dd>{addedLabel}</dd>
+          </div>
+        )}
+        {isDbPublication && (
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <dt className="text-gray-500">{t("publication_id")}:</dt>
+            <dd className="font-mono text-[11px] text-gray-300 select-all break-all">{report.id}</dd>
+            <dd>
+              <Link href={removalHref} className="text-gray-400 hover:text-primary underline">
+                {t("request_removal")}
+              </Link>
+            </dd>
+          </div>
+        )}
+      </dl>
     </div>
   );
 }
@@ -494,12 +513,16 @@ function ResultsContent() {
       setSelectedType(isGlobalIncentivesMode ? "Incentives" : "All");
       setSelectedCountry(model && isGlobalIncentivesMode ? model : "All");
 
+      // Partner/competitor blocklist (seed + scraper-discovered), loaded in parallel with the queries.
+      const blocklistPromise = loadBlockedProviderTerms();
+
       try {
         if (isGlobalIncentivesMode) {
           // Fetch all vehicles & reports to extract policy/discount/incentive measures across countries
-          const [vRes, rRes] = await Promise.all([
+          const [vRes, rRes, blockRegex] = await Promise.all([
             supabase.from("vehicles").select("id, brand, model"),
             supabase.from("reports").select("*").order("created_at", { ascending: false }).limit(300),
+            blocklistPromise,
           ]);
 
           const vMap = new Map(
@@ -522,7 +545,7 @@ function ResultsContent() {
             }
           }
 
-          const mergedIncentives = [...CURATED_INCENTIVES, ...dbIncentives];
+          const mergedIncentives = [...CURATED_INCENTIVES, ...filterBlockedReports(dbIncentives, blockRegex)];
           setReports(mergedIncentives);
           return;
         }
@@ -592,7 +615,9 @@ function ResultsContent() {
 
         if (reportsError) throw reportsError;
 
-        const enrichedReports: ReportItem[] = (reportsData || []).map((r: ReportItem) => {
+        const blockRegex = await blocklistPromise;
+        const visibleReports = filterBlockedReports((reportsData || []) as ReportItem[], blockRegex);
+        const enrichedReports: ReportItem[] = visibleReports.map((r: ReportItem) => {
           const vehicle = vehicleMap.get(r.vehicle_id);
           const isInc = r.type === "Incentives" || isIncentiveText(r.description || "");
           const country = isInc
@@ -778,6 +803,10 @@ function ResultsContent() {
         <Link href="/" className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
           {t("new_search")}
         </Link>
+      </div>
+
+      <div className="mb-6">
+        <Disclaimer />
       </div>
 
       {fallbackActive && (

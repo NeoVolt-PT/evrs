@@ -1,16 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function ContactPage() {
+  // useSearchParams requires a Suspense boundary for the statically rendered page.
+  return (
+    <Suspense fallback={null}>
+      <ContactForm />
+    </Suspense>
+  );
+}
+
+function ContactForm() {
   const { t } = useTranslation();
+  const searchParams = useSearchParams();
+  // "?ref=<publication id>" comes from a report's "Request removal" link.
+  const ref = searchParams.get("ref") || "";
+  const removalId = UUID_RE.test(ref) ? ref : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [subject, setSubject] = useState(() => (removalId ? t("removal_subject", { id: removalId }) : ""));
+  const [message, setMessage] = useState(() => (removalId ? t("removal_message", { id: removalId }) : ""));
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
@@ -26,30 +42,14 @@ export default function ContactPage() {
     trackEvent("submit_contact_form", { subject: subject || "General" });
 
     try {
-      const [apiRes] = await Promise.allSettled([
-        fetch("/api/contact", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, subject, message, website_url: honeypot }),
-        }),
-        fetch("https://formsubmit.co/ajax/filmfer@gmail.com", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            _replyto: email,
-            _subject: `[EVRS neovolt.app] ${subject || "Novo Contacto"} — ${name}`,
-            message,
-            _captcha: "false",
-          }),
-        }),
-      ]);
+      // Single server-side delivery path: it applies rate limiting, the honeypot and its own fallback.
+      const apiRes = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, subject, message, website_url: honeypot }),
+      });
 
-      if (apiRes.status === "fulfilled" && apiRes.value.ok) {
+      if (apiRes.ok) {
         setStatus("success");
         setName("");
         setEmail("");
@@ -58,7 +58,8 @@ export default function ContactPage() {
       } else {
         setStatus("error");
       }
-    } catch {
+    } catch (err) {
+      console.error("[Contact] Submit failed:", err);
       setStatus("error");
     }
   };

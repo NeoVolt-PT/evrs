@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+// Render on request (Node runtime): ImageResponse fetches emoji/fallback glyphs from a CDN,
+// which would otherwise make `next build` depend on network access.
+export const dynamic = "force-dynamic";
 export const alt = "EVRS | Electric Vehicle Real Range & Reliability Global Tracker";
 export const size = {
   width: 1200,

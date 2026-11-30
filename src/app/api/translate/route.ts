@@ -1,19 +1,32 @@
 import { NextResponse } from "next/server";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp, isJsonRequest, str } from "@/lib/rateLimit";
 
+const MAX_CACHE_ENTRIES = 2000;
 const memoryCache = new Map<string, string>();
 const SUPPORTED_LANGS = new Set(["pt", "en", "fr", "es", "de"]);
 
+function cacheSet(key: string, value: string): void {
+  if (memoryCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest !== undefined) memoryCache.delete(oldest);
+  }
+  memoryCache.set(key, value);
+}
+
 export async function POST(request: Request) {
   try {
+    if (!isJsonRequest(request)) {
+      return NextResponse.json({ translatedText: "" }, { status: 415 });
+    }
+
     const ip = getClientIp(request);
     if (!checkRateLimit(ip, "translate", 80, 60_000)) {
       return NextResponse.json({ translatedText: "" }, { status: 429 });
     }
 
     const body = await request.json();
-    const text = (body?.text || "").trim().slice(0, 2500);
-    const rawLang = (body?.targetLang || "pt").toLowerCase().slice(0, 2);
+    const text = str(body?.text).trim().slice(0, 2500);
+    const rawLang = (str(body?.targetLang) || "pt").toLowerCase().slice(0, 2);
     const targetLang = SUPPORTED_LANGS.has(rawLang) ? rawLang : "en";
 
     if (!text) {
@@ -35,9 +48,11 @@ export async function POST(request: Request) {
         "User-Agent": "Mozilla/5.0 (compatible; EVRS_Translator/1.0)",
       },
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!res.ok) {
+      console.warn("[translate] Upstream HTTP", res.status);
       return NextResponse.json({ translatedText: text });
     }
 
@@ -47,12 +62,11 @@ export async function POST(request: Request) {
       : text;
 
     const finalResult = sentences || text;
-    if (memoryCache.size < 2000) {
-      memoryCache.set(cacheKey, finalResult);
-    }
+    cacheSet(cacheKey, finalResult);
 
     return NextResponse.json({ translatedText: finalResult });
-  } catch {
+  } catch (err) {
+    console.error("[translate] Failed:", err);
     return NextResponse.json({ translatedText: "" }, { status: 500 });
   }
 }

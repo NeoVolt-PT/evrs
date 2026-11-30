@@ -30,6 +30,22 @@ CREATE TABLE IF NOT EXISTS public.reports (
 -- Safe migration for existing databases
 ALTER TABLE public.reports ADD COLUMN IF NOT EXISTS contradictory_info BOOLEAN DEFAULT FALSE NOT NULL;
 ALTER TABLE public.reports ADD COLUMN IF NOT EXISTS estimated_range_km NUMERIC(10, 2);
+-- When the scraper fetched the original source (shown as "Consulted on" in the UI)
+ALTER TABLE public.reports ADD COLUMN IF NOT EXISTS consulted_at TIMESTAMP WITH TIME ZONE;
+
+-- Table: blocked_providers
+-- Vehicle-history / VIN-check providers (partner carVertical + competitors). Publications that mention
+-- them are skipped by the scraper and hidden by the web app. Seeded from src/lib/providerBlocklist.seed.json
+-- and extended by the scraper's background discovery job.
+CREATE TABLE IF NOT EXISTS public.blocked_providers (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(120) NOT NULL UNIQUE,
+    aliases TEXT[] DEFAULT '{}' NOT NULL,
+    source VARCHAR(20) DEFAULT 'seed' NOT NULL CHECK (source IN ('seed', 'discovered', 'manual')),
+    mention_count INTEGER DEFAULT 0 NOT NULL,
+    first_seen TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    last_seen TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
 
 -- Table: stats
 CREATE TABLE IF NOT EXISTS public.stats (
@@ -52,6 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_stats_vehicle_id ON public.stats (vehicle_id);
 ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.blocked_providers ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
@@ -76,6 +93,14 @@ BEGIN
     ) THEN
         CREATE POLICY "Allow public read access on stats"
             ON public.stats FOR SELECT
+            USING (true);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'blocked_providers' AND policyname = 'Allow public read access on blocked_providers'
+    ) THEN
+        CREATE POLICY "Allow public read access on blocked_providers"
+            ON public.blocked_providers FOR SELECT
             USING (true);
     END IF;
 END

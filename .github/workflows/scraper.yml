@@ -5,10 +5,25 @@ on:
     # Runs daily at 03:17 UTC (off-peak minute to avoid GitHub Actions 00:00 UTC queue drops)
     - cron: "17 3 * * *"
   workflow_dispatch: # Allows manual triggering from GitHub UI
+    inputs:
+      purge_blocked_reports:
+        description: "PERMANENTLY delete existing reports that mention blocked vehicle-history providers"
+        type: boolean
+        default: false
+
+# Least privilege for GITHUB_TOKEN: push the heartbeat commit + re-enable this workflow.
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ev-scraper
+  cancel-in-progress: false
 
 jobs:
   scrape-and-process:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,9 +45,12 @@ jobs:
       - name: Run Scraper Script
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Only a manual run with the checkbox ticked purges; scheduled runs get "0".
+          PURGE_BLOCKED_REPORTS: ${{ inputs.purge_blocked_reports && '1' || '0' }}
         run: |
           cd scrapers
           python main.py
