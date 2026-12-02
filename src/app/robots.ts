@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/contact?ref="],
+        disallow: ["/api/", "/*/contact?ref=", "/contact?ref="],
       },
     ],
     sitemap: "https://www.neovolt.app/sitemap.xml",

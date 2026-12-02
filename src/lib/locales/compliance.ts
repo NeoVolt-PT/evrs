@@ -26,7 +26,7 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
   pt: {
     consent_title: "Cookies e estatísticas",
     consent_text:
-      "Utilizamos armazenamento local essencial para guardar as suas preferências (idioma e unidades). Com a sua autorização, usamos também cookies do Google Analytics e estatísticas de visitas anónimas para perceber como o site é utilizado. Pode alterar a sua escolha a qualquer momento no rodapé.",
+      "Utilizamos um cookie essencial e armazenamento local para guardar as suas preferências (idioma, tema e unidades). Com a sua autorização, usamos também cookies do Google Analytics e estatísticas de visitas anónimas para perceber como o site é utilizado. Pode alterar a sua escolha a qualquer momento no rodapé.",
     consent_accept: "Aceitar",
     consent_reject: "Recusar",
     consent_manage: "Preferências de cookies",
@@ -49,7 +49,7 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
   en: {
     consent_title: "Cookies & analytics",
     consent_text:
-      "We use essential local storage to remember your preferences (language and units). With your permission, we also use Google Analytics cookies and anonymous visit statistics to understand how the site is used. You can change your choice at any time from the footer.",
+      "We use an essential cookie and local storage to remember your preferences (language, theme and units). With your permission, we also use Google Analytics cookies and anonymous visit statistics to understand how the site is used. You can change your choice at any time from the footer.",
     consent_accept: "Accept",
     consent_reject: "Reject",
     consent_manage: "Cookie preferences",
@@ -72,7 +72,7 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
   fr: {
     consent_title: "Cookies et statistiques",
     consent_text:
-      "Nous utilisons un stockage local essentiel pour mémoriser vos préférences (langue et unités). Avec votre accord, nous utilisons également les cookies de Google Analytics et des statistiques de visite anonymes pour comprendre l'utilisation du site. Vous pouvez modifier votre choix à tout moment depuis le pied de page.",
+      "Nous utilisons un cookie essentiel et un stockage local pour mémoriser vos préférences (langue, thème et unités). Avec votre accord, nous utilisons également les cookies de Google Analytics et des statistiques de visite anonymes pour comprendre l'utilisation du site. Vous pouvez modifier votre choix à tout moment depuis le pied de page.",
     consent_accept: "Accepter",
     consent_reject: "Refuser",
     consent_manage: "Préférences de cookies",
@@ -95,7 +95,7 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
   es: {
     consent_title: "Cookies y estadísticas",
     consent_text:
-      "Utilizamos almacenamiento local esencial para recordar sus preferencias (idioma y unidades). Con su permiso, también usamos cookies de Google Analytics y estadísticas de visitas anónimas para entender cómo se utiliza el sitio. Puede cambiar su elección en cualquier momento desde el pie de página.",
+      "Utilizamos una cookie esencial y almacenamiento local para recordar sus preferencias (idioma, tema y unidades). Con su permiso, también usamos cookies de Google Analytics y estadísticas de visitas anónimas para entender cómo se utiliza el sitio. Puede cambiar su elección en cualquier momento desde el pie de página.",
     consent_accept: "Aceptar",
     consent_reject: "Rechazar",
     consent_manage: "Preferencias de cookies",
@@ -118,7 +118,7 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
   de: {
     consent_title: "Cookies & Statistik",
     consent_text:
-      "Wir verwenden notwendigen lokalen Speicher, um Ihre Einstellungen (Sprache und Einheiten) zu speichern. Mit Ihrer Zustimmung nutzen wir außerdem Google-Analytics-Cookies und anonyme Besuchsstatistiken, um zu verstehen, wie die Website genutzt wird. Sie können Ihre Auswahl jederzeit in der Fußzeile ändern.",
+      "Wir verwenden ein notwendiges Cookie und lokalen Speicher, um Ihre Einstellungen (Sprache, Design und Einheiten) zu speichern. Mit Ihrer Zustimmung nutzen wir außerdem Google-Analytics-Cookies und anonyme Besuchsstatistiken, um zu verstehen, wie die Website genutzt wird. Sie können Ihre Auswahl jederzeit in der Fußzeile ändern.",
     consent_accept: "Akzeptieren",
     consent_reject: "Ablehnen",
     consent_manage: "Cookie-Einstellungen",

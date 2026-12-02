@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { localizePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/lib/supabase";
 import { filterBlockedReports, loadBlockedProviderTerms } from "@/lib/providerBlocklist";
@@ -68,8 +70,8 @@ const COMPARE_LABELS: Record<
 };
 
 export default function ComparePage() {
-  const { t, i18n } = useTranslation();
-  const lang = (i18n.language || "pt").slice(0, 2).toLowerCase();
+  const { t } = useTranslation();
+  const lang = useLocale();
   const l = COMPARE_LABELS[lang] || COMPARE_LABELS.pt;
 
   const [vehicles, setVehicles] = useState<VehicleEntry[]>([]);
@@ -178,7 +180,7 @@ export default function ComparePage() {
           </h1>
           <p className="text-sm text-gray-400 mt-1">{l.subtitle}</p>
         </div>
-        <Link href="/" className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
+        <Link href={localizePath(lang, "/")} className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
           {t("new_search")}
         </Link>
       </div>

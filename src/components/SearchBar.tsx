@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
+import { vehiclePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 
 export interface VehicleOption {
   brand: string;
@@ -120,6 +122,7 @@ export default function SearchBar({ vehicles = [] }: { vehicles?: VehicleOption[
   const [showSuggestions, setShowSuggestions] = useState(false);
   const { t } = useTranslation();
   const router = useRouter();
+  const lang = useLocale();
 
   let parsedBrand = "";
   let parsedModel = "";
@@ -191,10 +194,8 @@ export default function SearchBar({ vehicles = [] }: { vehicles?: VehicleOption[
       brand: brand || "Unknown",
       model: model && model !== "General" ? model : "All",
     });
-    const searchParams = new URLSearchParams();
-    if (brand) searchParams.set("brand", brand);
-    if (model && model !== "General") searchParams.set("model", model);
-    router.push(`/results?${searchParams.toString()}`);
+    if (!brand) return;
+    router.push(vehiclePath(lang, brand, model && model !== "General" ? model : null));
   };
 
   const handleSearch = (e: React.FormEvent) => {

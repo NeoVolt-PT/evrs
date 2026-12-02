@@ -3,6 +3,9 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { incentivesPath, isLocale, localizePath, swapLocale } from "@/lib/i18nRoutes";
+import { rememberLocale, useLocale } from "@/lib/useLocale";
 import { useUnit } from "@/components/Providers";
 import { getServerTheme, getTheme, setTheme, subscribeTheme } from "@/lib/theme";
 
@@ -143,12 +146,15 @@ const LANGUAGES = [
 ];
 
 export default function Header() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const lang = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
   const { unit, toggleUnit } = useUnit();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const currentLangCode = (i18n.language || "pt").slice(0, 2).toLowerCase();
+  const currentLangCode = lang;
   const currentLang =
     LANGUAGES.find((l) => l.code === currentLangCode) || LANGUAGES[0];
 
@@ -162,21 +168,24 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Language = URL: go to the same page in the chosen language and remember the choice (cookie).
   const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
     setOpen(false);
+    if (!isLocale(lng) || lng === lang) return;
+    rememberLocale(lng);
+    router.push(swapLocale(pathname || "/", lng) + window.location.search);
   };
 
   return (
     <header className="w-full border-b border-border bg-card relative z-30">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">
+        <Link href={localizePath(lang, "/")} className="font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">
           EVRS <span className="text-primary hidden sm:inline">| by NeoVolt-PT</span>
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3 text-sm">
           <Link
-            href="/compare"
+            href={localizePath(lang, "/compare")}
             className={`${PILL} bg-emerald-900/30 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/50 hidden! md:inline-flex!`}
           >
             <svg
@@ -194,19 +203,19 @@ export default function Header() {
             <span>VS</span>
           </Link>
           <Link
-            href="/results?brand=Incentives"
+            href={incentivesPath(lang)}
             className={`${PILL} bg-purple-900/30 text-purple-300 border-purple-500/40 hover:bg-purple-900/50 hidden! sm:inline-flex!`}
           >
             {t("nav_incentives")}
           </Link>
           <Link
-            href="/about"
+            href={localizePath(lang, "/about")}
             className={`${PILL} bg-amber-900/30 text-amber-300 border-amber-500/40 hover:bg-amber-900/50 hidden! md:inline-flex!`}
           >
             {t("nav_about")}
           </Link>
           <Link
-            href="/contact"
+            href={localizePath(lang, "/contact")}
             className={`${PILL} bg-pink-900/30 text-pink-300 border-pink-500/40 hover:bg-pink-900/50 hidden! md:inline-flex!`}
           >
             {t("nav_contact")}

@@ -40,6 +40,21 @@ FORUM_FEEDS: list[tuple[str, str, Optional[str]]] = [
     ("Polestar Forum", "https://www.polestar-forum.com/forums/-/index.rss", "Polestar"),
     ("VW ID Talk", "https://www.vwidtalk.com/forums/-/index.rss", "Volkswagen ID"),
     ("GoingElectric (DE)", "https://www.goingelectric.de/forum/feed.php", None),
+    # Added after feed verification (valid RSS, real owner discussions):
+    ("Tesla Owners Online", "https://www.teslaownersonline.com/forums/-/index.rss", "Tesla"),
+    ("Model 3 Owners Club", "https://www.model3ownersclub.com/forums/-/index.rss", "Tesla Model 3"),
+    ("Cybertruck Owners Club", "https://www.cybertruckownersclub.com/forum/forums/-/index.rss", "Tesla Cybertruck"),
+    ("Taycan Forum", "https://www.taycanforum.com/forum/forums/-/index.rss", "Porsche Taycan"),
+    ("BMW i4 Talk", "https://www.i4talk.com/forums/-/index.rss", "BMW i4"),
+    ("My Nissan Leaf", "https://mynissanleaf.com/forums/-/index.rss", "Nissan Leaf"),
+    ("Chevy Bolt Forum", "https://www.chevybolt.org/forums/-/index.rss", "Chevrolet Bolt EV"),
+    ("Equinox EV Forum", "https://www.equinoxevforum.com/forums/-/index.rss", "Chevrolet Equinox EV"),
+    ("Blazer EV Forum", "https://www.blazerevforum.com/forums/-/index.rss", "Chevrolet Blazer EV"),
+    ("F-150 Lightning Forum", "https://www.f150lightningforum.com/forums/-/index.rss", "Ford F-150 Lightning"),
+    ("Hummer EV Forum", "https://www.hummerevforum.com/forums/-/index.rss", "GMC Hummer EV"),
+    ("Lucid Owners", "https://lucidowners.com/forums/-/index.rss", "Lucid Air"),
+    # Not added: Kia Niro Forum (mixes hybrid and EV models), Kia EV6 Forum (inactive),
+    # Tesla Fahrer Forum / Forum Tesla FR / Volvo EX30 Forum (HTTP 403 to bots).
 ]
 
 _TAG = re.compile(r"<[^>]+>")
