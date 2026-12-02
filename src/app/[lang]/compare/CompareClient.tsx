@@ -19,6 +19,8 @@ const COMPARE_LABELS: Record<
     selectA: string;
     selectB: string;
     vs: string;
+    choose: string;
+    clear: string;
   }
 > = {
   pt: {
@@ -27,6 +29,8 @@ const COMPARE_LABELS: Record<
     selectA: "Selecionar Veículo A",
     selectB: "Selecionar Veículo B",
     vs: "VS",
+    choose: "— Escolher veículo —",
+    clear: "Limpar comparação",
   },
   en: {
     title: "Side-by-Side EV Comparison",
@@ -34,6 +38,8 @@ const COMPARE_LABELS: Record<
     selectA: "Select Vehicle A",
     selectB: "Select Vehicle B",
     vs: "VS",
+    choose: "— Choose a vehicle —",
+    clear: "Clear comparison",
   },
   fr: {
     title: "Comparateur Côte à Côte de VE",
@@ -41,6 +47,8 @@ const COMPARE_LABELS: Record<
     selectA: "Sélectionner Véhicule A",
     selectB: "Sélectionner Véhicule B",
     vs: "VS",
+    choose: "— Choisir un véhicule —",
+    clear: "Effacer la comparaison",
   },
   es: {
     title: "Comparador Lado a Lado de EV",
@@ -48,6 +56,8 @@ const COMPARE_LABELS: Record<
     selectA: "Seleccionar Vehículo A",
     selectB: "Seleccionar Vehículo B",
     vs: "VS",
+    choose: "— Elegir vehículo —",
+    clear: "Limpiar comparación",
   },
   de: {
     title: "Direktvergleich von Elektroautos",
@@ -55,6 +65,8 @@ const COMPARE_LABELS: Record<
     selectA: "Fahrzeug A wählen",
     selectB: "Fahrzeug B wählen",
     vs: "VS",
+    choose: "— Fahrzeug wählen —",
+    clear: "Vergleich zurücksetzen",
   },
 };
 
@@ -77,13 +89,19 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
   const [rangeB, setRangeB] = useState<number | null>(null);
 
   useEffect(() => {
+    let cancelled = false; // a newer selection (or "clear") makes in-flight responses stale
+
     async function fetchForVehicle(
       key: string,
       setRep: (r: GaugeReportItem[]) => void,
       setRng: (n: number | null) => void
     ) {
       const entry = vehicles.find((v) => v.key === key);
-      if (!entry) return;
+      if (!entry) {
+        setRep([]);
+        setRng(null);
+        return;
+      }
       const [{ data }, blockRegex] = await Promise.all([
         supabase
           .from("reports")
@@ -96,6 +114,7 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
         (data || []) as (GaugeReportItem & { description?: string | null; source_link?: string | null })[],
         blockRegex
       );
+      if (cancelled) return;
       setRep(reps);
       const validRanges = reps
         .map((r) => (typeof r.estimated_range_km === "number" ? r.estimated_range_km : null))
@@ -107,9 +126,17 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
       );
     }
 
-    if (selectedA && vehicles.length > 0) fetchForVehicle(selectedA, setReportsA, setRangeA);
-    if (selectedB && vehicles.length > 0) fetchForVehicle(selectedB, setReportsB, setRangeB);
+    void fetchForVehicle(selectedA, setReportsA, setRangeA);
+    void fetchForVehicle(selectedB, setReportsB, setRangeB);
+    return () => {
+      cancelled = true;
+    };
   }, [selectedA, selectedB, vehicles]);
+
+  const clearComparison = () => {
+    setSelectedA("");
+    setSelectedB("");
+  };
 
   const entryA = vehicles.find((v) => v.key === selectedA);
   const entryB = vehicles.find((v) => v.key === selectedB);
@@ -136,7 +163,7 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
           <p className="text-sm text-gray-400 mt-1">{l.subtitle}</p>
         </div>
         <Link href={localizePath(lang, "/")} className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
-          {t("new_search")}
+          {t("back_home")}
         </Link>
       </div>
 
@@ -150,6 +177,7 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
             onChange={(e) => setSelectedA(e.target.value)}
             className="w-full p-3 rounded-xl bg-background border border-border text-white text-sm outline-none focus:border-primary"
           >
+            <option value="">{l.choose}</option>
             {vehicles.map((v) => (
               <option key={`a-${v.key}`} value={v.key}>
                 {v.brand} {v.model}
@@ -171,12 +199,25 @@ export default function CompareClient({ vehicles }: { vehicles: CompareVehicle[]
             onChange={(e) => setSelectedB(e.target.value)}
             className="w-full p-3 rounded-xl bg-background border border-border text-white text-sm outline-none focus:border-blue-400"
           >
+            <option value="">{l.choose}</option>
             {vehicles.map((v) => (
               <option key={`b-${v.key}`} value={v.key}>
                 {v.brand} {v.model}
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="md:col-span-11 flex justify-end">
+          <button
+            type="button"
+            onClick={clearComparison}
+            disabled={!selectedA && !selectedB}
+            className="px-4 py-2 rounded-full text-sm font-medium border border-red-500/40 bg-red-900/20 text-red-300
+              hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            ✕ {l.clear}
+          </button>
         </div>
       </div>
 
