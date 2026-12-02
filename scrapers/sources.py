@@ -46,7 +46,7 @@ FORUM_FEEDS: list[tuple[str, str, Optional[str]]] = [
     ("Cybertruck Owners Club", "https://www.cybertruckownersclub.com/forum/forums/-/index.rss", "Tesla Cybertruck"),
     ("Taycan Forum", "https://www.taycanforum.com/forum/forums/-/index.rss", "Porsche Taycan"),
     ("BMW i4 Talk", "https://www.i4talk.com/forums/-/index.rss", "BMW i4"),
-    ("My Nissan Leaf", "https://mynissanleaf.com/forums/-/index.rss", "Nissan Leaf"),
+    ("Rivian Owners Forum", "https://www.rivianownersforum.com/forums/-/index.rss", "Rivian"),
     ("Chevy Bolt Forum", "https://www.chevybolt.org/forums/-/index.rss", "Chevrolet Bolt EV"),
     ("Equinox EV Forum", "https://www.equinoxevforum.com/forums/-/index.rss", "Chevrolet Equinox EV"),
     ("Blazer EV Forum", "https://www.blazerevforum.com/forums/-/index.rss", "Chevrolet Blazer EV"),
@@ -54,7 +54,8 @@ FORUM_FEEDS: list[tuple[str, str, Optional[str]]] = [
     ("Hummer EV Forum", "https://www.hummerevforum.com/forums/-/index.rss", "GMC Hummer EV"),
     ("Lucid Owners", "https://lucidowners.com/forums/-/index.rss", "Lucid Air"),
     # Not added: Kia Niro Forum (mixes hybrid and EV models), Kia EV6 Forum (inactive),
-    # Tesla Fahrer Forum / Forum Tesla FR / Volvo EX30 Forum (HTTP 403 to bots).
+    # Tesla Fahrer Forum / Forum Tesla FR / Volvo EX30 Forum / My Nissan Leaf / Kona Forum (HTTP 403 to bots),
+    # Nissan Ariya Forum (no posts).
 ]
 
 _TAG = re.compile(r"<[^>]+>")

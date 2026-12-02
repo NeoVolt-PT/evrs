@@ -53,13 +53,13 @@ NEWS_FEEDS = [
     ("InsideEVs News", "https://insideevs.com/rss/news/all/", "news"),
     ("InsideEVs Reviews", "https://insideevs.com/rss/reviews/all/", "news"),
     ("Electrek", "https://electrek.co/feed/", "news"),
-    ("CleanTechnica", "https://cleantechnica.com/category/clean-transport/feed/", "news"),
+    ("CleanTechnica", "https://cleantechnica.com/feed/", "news"),  # category feed was removed (404)
     ("electrive", "https://www.electrive.com/feed/", "news"),
-    ("Green Car Reports", "https://www.greencarreports.com/rss/news", "news"),
+    ("The Driven", "https://thedriven.io/feed/", "news"),  # replaces Green Car Reports (blocks bots: 403)
     ("UVE Portugal", "https://www.uve.pt/page/feed/", "news"),  # Portuguese EV users' association
     ("YouTube: Bjørn Nyland", "https://www.youtube.com/feeds/videos.xml?channel_id=UCG1QcV31eoSaX4rE8avQL4A", "video"),
-    ("YouTube: Out of Spec Reviews", "https://www.youtube.com/feeds/videos.xml?channel_id=UCyUkxZe25fHq3A_bRwWMGfA", "video"),
-    ("YouTube: State Of Charge", "https://www.youtube.com/feeds/videos.xml?channel_id=UCdX0BJ9riRNMMJ9O4R9bE6w", "video"),
+    ("YouTube: Out of Spec Reviews", "https://www.youtube.com/feeds/videos.xml?channel_id=UCVRZKu68-4tQIk7_3CJ_wKA", "video"),
+    ("YouTube: Electric Vehicle Man", "https://www.youtube.com/feeds/videos.xml?channel_id=UCigsK5EITQdgrY6f5qwRxkw", "video"),
     ("YouTube: Fully Charged Show", "https://www.youtube.com/feeds/videos.xml?channel_id=UCzz4CoEgSgWNs9ZAvRMhW2A", "video"),
 ]
 
