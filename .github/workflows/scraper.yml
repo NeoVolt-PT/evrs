@@ -10,6 +10,10 @@ on:
         description: "PERMANENTLY delete existing reports that mention blocked vehicle-history providers"
         type: boolean
         default: false
+      reclassify_only:
+        description: "Only reclassify existing reports (skip scraping, so the whole daily AI quota goes to reclassification)"
+        type: boolean
+        default: false
 
 # Least privilege for GITHUB_TOKEN: push the heartbeat commit + re-enable this workflow.
 permissions:
@@ -43,6 +47,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Scraper Script
+        # Skipped only by a manual "reclassify only" run; scheduled runs always scrape.
+        if: ${{ !inputs.reclassify_only }}
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -55,8 +61,9 @@ jobs:
           cd scrapers
           python main.py
 
-      # Moves existing reports to the current categories with whatever AI quota is left after scraping.
-      # Resumable: stops when the quota runs out and continues on the next daily run; a no-op once done.
+      # Moves existing reports to the current categories with whatever AI quota is left after scraping
+      # (or the whole quota on a manual "reclassify only" run).
+      # Resumable: stops when the quota runs out and continues on the next run; a no-op once done.
       - name: Reclassify existing reports
         continue-on-error: true
         env:
@@ -64,6 +71,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          RECLASSIFY_MAX: ${{ inputs.reclassify_only && '3000' || '900' }}
         run: |
           cd scrapers
           python reclassify_reports.py
