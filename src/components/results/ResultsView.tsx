@@ -561,7 +561,7 @@ function ResultsContent({ brand, model, initial }: ResultsProps) {
           </div>
         </div>
         <Link href={localizePath(lang, "/")} className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
-          {t("new_search")}
+          {t(isGlobalIncentivesMode ? "back_home" : "new_search")}
         </Link>
       </div>
 

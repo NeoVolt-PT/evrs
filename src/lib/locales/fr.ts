@@ -19,6 +19,7 @@ export const frTranslation: Record<string, string> = {
   latest_vehicles: "Derniers Modèles et Marques Ajoutés",
   search_results: "Résultats de Recherche",
   new_search: "← Nouvelle Recherche",
+  back_home: "← Page d'accueil",
   fallback_notice: "Aucun rapport trouvé pour le modèle spécifique {{model}}. Affichage de tous les résultats pour la marque {{brand}}.",
   loading_reports: "Recherche de rapports dans la base de données mondiale...",
   loading: "Chargement...",

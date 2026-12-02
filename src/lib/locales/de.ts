@@ -19,6 +19,7 @@ export const deTranslation: Record<string, string> = {
   latest_vehicles: "Zuletzt hinzugefügte Marken & Modelle",
   search_results: "Suchergebnisse",
   new_search: "← Neue Suche",
+  back_home: "← Startseite",
   fallback_notice: "Keine Berichte für das spezifische Modell {{model}} gefunden. Alle Ergebnisse für die Marke {{brand}} werden angezeigt.",
   loading_reports: "Berichte werden in der globalen Datenbank gesucht...",
   loading: "Laden...",

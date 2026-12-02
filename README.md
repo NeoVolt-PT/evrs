@@ -4,133 +4,183 @@
 
 <br />
 
-**Quanto anda realmente um elétrico? E quão fiável é?**
-Telemetria aberta e independente, com dados reais, para quem vai comprar ou já conduz um veículo elétrico.
+**How far does an electric car really go? And how reliable is it?**
+An independent aggregator of published owner reports and news, for anyone buying or driving an electric vehicle.
 
 <br />
 
 [![Website](https://img.shields.io/badge/Website-neovolt.app-3DD9FF?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=0E2036)](https://www.neovolt.app/)
 [![Next.js](https://img.shields.io/badge/Next.js-TypeScript-F4F8FF?style=for-the-badge&logo=nextdotjs&logoColor=white&labelColor=0E2036)](https://nextjs.org)
-[![Atualização](https://img.shields.io/badge/Dados-atualização%20diária-2EE6A6?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0E2036)](#-como-funciona)
-[![Idiomas](https://img.shields.io/badge/Idiomas-PT%20%7C%20EN-FFD166?style=for-the-badge&labelColor=0E2036)](https://www.neovolt.app/)
+[![Updates](https://img.shields.io/badge/Data-updated%20daily-2EE6A6?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0E2036)](#%EF%B8%8F-how-it-works)
+[![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20PT%20%7C%20FR%20%7C%20ES%20%7C%20DE-FFD166?style=for-the-badge&labelColor=0E2036)](https://www.neovolt.app/)
 
-[**Abrir a app →**](https://www.neovolt.app/) · [Sobre o projeto](https://www.neovolt.app/about) · [Comparar (VS)](https://www.neovolt.app/compare) · [Apoios e incentivos](https://www.neovolt.app/results?brand=Incentives)
+[**Open the app →**](https://www.neovolt.app/en) · [About](https://www.neovolt.app/en/about) · [Compare (VS)](https://www.neovolt.app/en/compare) · [EV incentives](https://www.neovolt.app/en/incentives)
 
 </div>
 
 ---
 
-## 🔋 O que é o EVRS
+## 🔋 What is EVRS
 
-O **EVRS** (*Electric Vehicle Real Range & Reliability System*) junta, num só sítio, o que os condutores de elétricos realmente vivem: **autonomia real**, **saúde da bateria** e **problemas mecânicos**.
+**EVRS** (*Electric Vehicle Real Range & Reliability System*) brings together what EV drivers actually experience: **real-world range**, **electronics**, **mechanical** and **battery** issues, and what owners praise.
 
-Os valores oficiais (WLTP / EPA) são medidos em laboratório, a temperaturas amenas. Na estrada, a 120 km/h, no inverno ou com o ar condicionado ligado, a autonomia real pode ficar **15% a 30%** abaixo do anunciado. O EVRS agrega testes de estrada, queixas oficiais de segurança e relatos de proprietários para mostrar a diferença.
+Official figures (WLTP / EPA) are measured in a lab at mild temperatures. On the road, at motorway speed, in winter or with the climate control on, real range can be **15% to 30%** lower. EVRS collects published owner reports, news, reviews and official safety data to show the difference.
 
-> Cobre **35+ marcas**, entre elas Tesla, BYD, Hyundai, Volkswagen, Rivian e BMW.
+> Covers **100+ brands** and **400+ models**, including Tesla, BYD, Hyundai, Volkswagen, Rivian and BMW.
+
+**Disclaimer:** EVRS does not rate brands or models itself. It presents a classification of published opinions and news. It is not a recommendation to buy or not to buy any vehicle.
 
 ---
 
-## ✨ Funcionalidades
+## ✨ Features
 
-| | Funcionalidade | O que faz |
+| | Feature | What it does |
 |---|---|---|
-| 🔎 | **Pesquisa por marca e modelo** | Encontra rapidamente dados reais de autonomia, fiabilidade e problemas de cada veículo. |
-| 🏁 | **Índice EVRS 0–100** | Um manómetro de corrida que resume a fiabilidade de cada modelo numa só pontuação. |
-| ⚔️ | **Comparador VS** | Coloca dois veículos lado a lado e compara autonomia, bateria e mecânica. |
-| 🛣️ | **Autonomia real vs. WLTP/EPA** | Valores reais extraídos em km ou milhas, com conversão de unidades (**KM**) na interface. |
-| 🪫 | **Saúde da bateria** | Alertas de degradação e de estabilidade em carregamento rápido DC. |
-| 🛡️ | **Queixas de segurança (NHTSA)** | Registos públicos e oficiais integrados na análise. |
-| 🏛️ | **Apoios e incentivos** | Descontos e medidas políticas para a compra de elétricos, organizados por país. |
-| 🌍 | **Bilingue** | Interface em **Português** e **Inglês**. |
-| 🔄 | **Atualização diária** | Pipeline automático que recolhe e classifica novos relatos todos os dias. |
+| 🔎 | **Search by brand and model** | Real-world range, reliability and reported issues for each vehicle. |
+| 🏁 | **EVRS Index 0–100** | A gauge that summarises each model's reports in one severity-weighted score. |
+| ⚔️ | **VS comparator** | Two vehicles side by side; only models with published reports can be selected. |
+| 🛣️ | **Real range vs. WLTP/EPA** | Real-world range figures, always shown in km (imperial units in reports are converted). |
+| 🏛️ | **Incentives** | Purchase subsidies, tax benefits and discounts for EVs, by country. |
+| 🌍 | **5 languages** | English, Portuguese, French, Spanish and German, each with its own URLs (`/en`, `/pt`, …). |
+| 🌗 | **Dark and light themes** | Light theme with beige and pastel colours. |
+| 🆔 | **Publication IDs** | Every report has a unique ID, its source link and the dates it was consulted and added. |
+| 🗑️ | **Removal requests** | Authors can ask for their content to be removed (only requests from the original author are accepted). |
+| 🍪 | **Consent first** | Google Analytics loads only after the visitor accepts cookies. |
+| 🔄 | **Daily updates** | An automated pipeline collects and classifies new reports every day. |
 
 ---
 
-## ⚙️ Como funciona
+## ⚙️ How it works
 
 ```mermaid
 flowchart LR
-    A["📡 Fontes legais<br/>NHTSA · canais de teste · comunidades de proprietários"] --> B["🤖 Classificação por IA<br/>Positivos · Autonomia real · Bateria · Mecânica"]
-    B --> C["🧮 Índice Bayesiano<br/>pesos por categoria e volume de dados"]
-    C --> D["🏁 Manómetro EVRS<br/>0 – 100"]
+    A["📡 Public sources<br/>owner forums · EV news · video reviews · NHTSA · policy news"] --> B["🤖 AI classification<br/>Positives · Real Range · Electronics · Mechanical · Battery · Informational"]
+    B --> C["🧮 Severity-weighted average<br/>neutral start at 50"]
+    C --> D["🏁 EVRS gauge<br/>0 – 100"]
 ```
 
-**1. Agregação multi-fonte.** Um pipeline diário analisa queixas oficiais de segurança (NHTSA), canais oficiais de testes de VE e comunidades globais de proprietários.
+**1. Collection.** A daily GitHub Actions job reads RSS feeds from owner forums, EV news sites, YouTube review channels, official safety data (NHTSA) and incentive news. Reddit is not collected: commercial reuse of Reddit content requires a licence. Vehicle-history providers are filtered out by a blocklist that a background job keeps up to date.
 
-**2. Categorização por IA.** Cada relatório é classificado em *Positivos*, *Autonomia real*, *Bateria* ou *Mecânica*, e os valores reais de autonomia (km/milhas) são extraídos do texto.
+**2. AI classification.** Each item is summarised in English and classified. Issue categories are used only when the text reports an actual fault, failure, recall or owner complaint; neutral content (guides, specifications, launches) is *Informational*. Summaries are translated on the fly into the reader's language.
 
-**3. Índice Bayesiano 0–100.** A pontuação pondera o volume de dados e a gravidade de cada categoria: penaliza falhas críticas de bateria e de mecânica, e premeia autonomia e fiabilidade comprovadas.
+**3. Scoring.** Each scored report has a value by category, and the index is their average on a 0–100 scale (see below).
 
-### Pesos por categoria
+**When the AI quota runs out**, articles are not lost: they go to a retry queue and are processed first on the next daily run (up to 7 attempts).
 
-| Categoria | Peso |
+### EVRS Index
+
+| Category | Value |
 |---|:---:|
-| 😀 Relato positivo | `+1.0` |
-| 🛣️ Teste de autonomia real | `+0.85` |
-| 🔧 Falha mecânica | `0.0` |
-| 🪫 Alerta crítico de bateria | `−0.15` |
+| 😀 Positives | `1.0` |
+| 🛣️ Real Range | `0.75` |
+| 🟡 Electronics issue | `0.35` |
+| 🟠 Mechanical issue | `0.2` |
+| 🔴 Battery issue | `0.0` |
+| ⚪ Informational | not scored |
+
+- Every vehicle starts with **3 virtual neutral reports worth 50**, so a few reports cannot produce an extreme score.
+- Reports with contradictory information count **half**.
+- Incentive measures are listed but not scored.
+- Example: 4 positive reports and 1 battery issue give (3×50 + 4×100 + 1×0) ÷ 8 = **69**.
+- Bands: below 40 **Critical Risk**, 40–69 **Balanced**, 70 and above **Optimal Reliability**.
+
+The formula lives in [`src/lib/evrsScore.ts`](./src/lib/evrsScore.ts).
 
 ---
 
 ## 🧱 Stack
 
-| Camada | Tecnologia |
+| Layer | Technology |
 |---|---|
-| Frontend / App | [Next.js](https://nextjs.org) + TypeScript |
-| Estilos | PostCSS / Tailwind |
-| Recolha de dados | Scrapers em [`/scrapers`](./scrapers) |
-| Base de dados | Esquema SQL em [`schema.sql`](./schema.sql) |
-| Automação | GitHub Actions em [`.github/workflows`](./.github/workflows) |
+| Web app | [Next.js](https://nextjs.org) (App Router) + TypeScript, server-rendered pages per language |
+| Styles | Tailwind CSS v4 (light theme generated by [`scripts/gen-light-theme.mjs`](./scripts/gen-light-theme.mjs)) |
+| Database | [Supabase](https://supabase.com) (PostgreSQL), schema in [`schema.sql`](./schema.sql) |
+| Data pipeline | Python scrapers in [`/scrapers`](./scrapers), Groq LLMs with free fallbacks |
+| Automation | GitHub Actions in [`.github/workflows`](./.github/workflows) |
+| Hosting | Vercel |
 
-### Estrutura do repositório
+### Repository layout
 
 ```
 evrs/
-├── .github/workflows/   # Automação (atualização diária dos dados)
-├── public/              # Recursos estáticos
-├── scrapers/            # Recolha de dados de fontes públicas
-├── src/                 # Aplicação Next.js
-├── schema.sql           # Esquema da base de dados
-└── DEPLOYMENT_GUIDE.md  # Guia de publicação
+├── .github/workflows/   # Daily scraper and reclassification job
+├── assets/              # README images
+├── public/              # Static files
+├── scrapers/            # Feed collection, AI classification, retry queue, reclassification
+├── scripts/             # Light-theme generator and SQL maintenance scripts
+├── src/                 # Next.js application
+├── schema.sql           # Database schema (safe to re-run)
+└── DEPLOYMENT_GUIDE.md  # Deployment guide
 ```
 
 ---
 
-## 🚀 Começar
+## 🚀 Getting started
 
 ```bash
-# 1. Clonar o repositório
+# 1. Clone the repository
 git clone https://github.com/NeoVolt-PT/evrs.git
 cd evrs
 
-# 2. Instalar dependências
+# 2. Install dependencies
 npm install
 
-# 3. Arrancar em modo de desenvolvimento
+# 3. Create .env.local with your Supabase project (see below)
+
+# 4. Start the development server
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) no browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-Para configurar a base de dados e publicar a app, consulta o [**Guia de Publicação**](./DEPLOYMENT_GUIDE.md).
+### Environment variables
+
+**Website** (`.env.local` locally, project settings on Vercel):
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase **publishable / anon** key only. The build fails if a secret or service-role key is used here, because this value is shipped to browsers. |
+| `RESEND_API_KEY` | Sends contact and error-report emails |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 (optional) |
+| `NEXT_PUBLIC_AMAZON_TAG` | Amazon affiliate tag (optional) |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Google Search Console verification (optional) |
+
+**Scraper** (GitHub Actions secrets):
+
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | Supabase **secret** key (server-side only, never in the website) |
+| `GROQ_API_KEY` | AI classification |
+| `GEMINI_API_KEY` | Fallback AI provider (optional) |
+| `RESEND_API_KEY` | Daily summary email (optional) |
+
+To set up the database and deploy, see the [**Deployment Guide**](./DEPLOYMENT_GUIDE.md).
+
+### Scraper workflow options
+
+The **EV Data Scraper** workflow runs daily at 03:17 UTC. It can also be started from **Actions → Run workflow**, with two options:
+- **Only reclassify existing reports:** skips scraping so the whole AI quota goes to moving old reports to the current categories.
+- **Purge blocked reports:** permanently deletes existing reports that mention blocked vehicle-history providers.
 
 ---
 
-## 🤝 Contribuir
+## 🤝 Contributing
 
-Sugestões, correções e novas fontes de dados são bem-vindas.
+Suggestions, fixes and new data sources are welcome.
 
-1. Faz *fork* do repositório
-2. Cria um ramo: `git checkout -b feature/a-minha-ideia`
-3. Faz *commit* das alterações: `git commit -m "Adiciona a minha ideia"`
-4. Envia o ramo: `git push origin feature/a-minha-ideia`
-5. Abre um *Pull Request*
+1. Fork the repository
+2. Create a branch: `git checkout -b feat/my-idea`
+3. Commit your changes: `git commit -m "Add my idea"`
+4. Push the branch: `git push origin feat/my-idea`
+5. Open a pull request
 
-Encontraste um erro nos dados de um modelo? Abre uma [*issue*](https://github.com/NeoVolt-PT/evrs/issues) ou usa a página de [contacto](https://www.neovolt.app/contact).
+Found wrong data for a model? Open an [issue](https://github.com/NeoVolt-PT/evrs/issues) or use the [contact page](https://www.neovolt.app/en/contact).
 
 ---
 
-## 👤 Criador
+## 👤 Creator
 
 <table>
   <tr>
@@ -141,8 +191,8 @@ Encontraste um erro nos dados de um modelo? Abre uma [*issue*](https://github.co
     </td>
     <td>
       <h3>Filipe Fernandes</h3>
-      <p>Fundador e criador do EVRS, através da <b>NeoVolt-PT</b>.<br/>
-      Um projeto independente para trazer transparência à mobilidade elétrica.</p>
+      <p>Founder and creator of EVRS, through <b>NeoVolt-PT</b>.<br/>
+      An independent project bringing transparency to electric mobility.</p>
       <p>
         <a href="https://jfilipefernandes.com"><img src="https://img.shields.io/badge/Website-jfilipefernandes.com-3DD9FF?style=flat-square&labelColor=0E2036" alt="Website" /></a>
         <a href="https://github.com/filmfer"><img src="https://img.shields.io/badge/GitHub-filmfer-F4F8FF?style=flat-square&logo=github&logoColor=white&labelColor=0E2036" alt="GitHub" /></a>
@@ -154,16 +204,16 @@ Encontraste um erro nos dados de um modelo? Abre uma [*issue*](https://github.co
 
 ---
 
-## 📌 Nota de transparência
+## 📌 Transparency note
 
-O EVRS é um projeto independente da NeoVolt-PT. Alguns links para ferramentas e acessórios na app são links de afiliados ou de parceiros, que ajudam a manter os servidores sem qualquer custo adicional para o utilizador. Os dados apresentados resultam de análise automatizada por IA de fontes públicas e podem conter imprecisões; não substituem a informação oficial do fabricante.
+EVRS is an independent project by NeoVolt-PT. Some links to products in the app are Amazon affiliate links, which help keep the servers running at no extra cost to you. The data comes from automated AI analysis of public sources and may contain inaccuracies; it does not replace official manufacturer information.
 
 <div align="center">
 
 <br />
 
-**⚡ Feito em Portugal por [Filipe Fernandes](https://jfilipefernandes.com)**
+**⚡ Made in Portugal by [Filipe Fernandes](https://jfilipefernandes.com)**
 
-© 2026 NeoVolt-PT · Projeto EVRS
+© 2026 NeoVolt-PT · EVRS Project
 
 </div>
