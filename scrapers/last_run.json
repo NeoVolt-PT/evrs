@@ -1,38 +1,36 @@
 {
-  "last_run_utc": "2026-12-02T14:52:45.006746Z",
-  "new_registries_added": 227,
-  "total_registries_in_db": 1438,
+  "last_run_utc": "2026-12-02T16:25:17.819408Z",
+  "new_registries_added": 2,
+  "total_registries_in_db": 1440,
   "per_source_type": {
     "forum": {
       "fetched": 557,
-      "analyzed": 521,
-      "saved": 212,
-      "duplicate": 35,
+      "analyzed": 24,
+      "duplicate": 224,
+      "saved": 2,
+      "deferred": 311,
       "blocked": 1
     },
     "news": {
       "fetched": 267,
-      "analyzed": 171,
-      "saved": 11,
-      "duplicate": 72,
+      "deferred": 165,
+      "duplicate": 78,
       "prefiltered": 24
     },
     "video": {
       "fetched": 30,
-      "analyzed": 16,
+      "deferred": 16,
       "duplicate": 14
     },
     "official": {
       "fetched": 76,
-      "analyzed": 28,
-      "duplicate": 48,
-      "saved": 2
+      "deferred": 26,
+      "duplicate": 50
     },
     "policy": {
       "fetched": 30,
-      "analyzed": 19,
-      "duplicate": 11,
-      "saved": 2
+      "deferred": 16,
+      "duplicate": 14
     }
   },
   "failed_sources": [
