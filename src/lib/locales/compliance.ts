@@ -14,6 +14,7 @@ type ComplianceKeys = {
   request_removal: string;
   removal_subject: string;
   removal_message: string;
+  removal_policy: string;
   source_publication: string;
   consulted_at: string;
   added_to_db: string;
@@ -37,6 +38,8 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
     removal_subject: "Pedido de remoção — publicação {{id}}",
     removal_message:
       "Solicito a remoção da publicação com o ID {{id}}.\n\nMotivo (ex.: sou o autor do conteúdo original):\n",
+    removal_policy:
+      "Os pedidos de remoção só são aceites quando feitos pelo autor do conteúdo original. Pedidos de plataformas, empresas ou terceiros não serão considerados.",
     source_publication: "Publicação original",
     consulted_at: "Consultado em",
     added_to_db: "Adicionado à base de dados",
@@ -58,6 +61,8 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
     removal_subject: "Removal request — publication {{id}}",
     removal_message:
       "I request the removal of the publication with ID {{id}}.\n\nReason (e.g. I am the author of the original content):\n",
+    removal_policy:
+      "Removal requests are only accepted from the author of the original content. Requests from platforms, companies or other third parties will not be considered.",
     source_publication: "Original publication",
     consulted_at: "Consulted on",
     added_to_db: "Added to database",
@@ -79,6 +84,8 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
     removal_subject: "Demande de suppression — publication {{id}}",
     removal_message:
       "Je demande la suppression de la publication portant l'ID {{id}}.\n\nMotif (ex. : je suis l'auteur du contenu original) :\n",
+    removal_policy:
+      "Les demandes de suppression ne sont acceptées que si elles émanent de l'auteur du contenu original. Les demandes de plateformes, d'entreprises ou de tiers ne seront pas prises en compte.",
     source_publication: "Publication originale",
     consulted_at: "Consulté le",
     added_to_db: "Ajouté à la base de données",
@@ -100,6 +107,8 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
     removal_subject: "Solicitud de eliminación — publicación {{id}}",
     removal_message:
       "Solicito la eliminación de la publicación con ID {{id}}.\n\nMotivo (p. ej.: soy el autor del contenido original):\n",
+    removal_policy:
+      "Las solicitudes de eliminación solo se aceptan si las realiza el autor del contenido original. No se tendrán en cuenta las solicitudes de plataformas, empresas u otros terceros.",
     source_publication: "Publicación original",
     consulted_at: "Consultado el",
     added_to_db: "Añadido a la base de datos",
@@ -121,6 +130,8 @@ export const complianceTranslations: Record<"pt" | "en" | "fr" | "es" | "de", Co
     removal_subject: "Antrag auf Entfernung — Veröffentlichung {{id}}",
     removal_message:
       "Ich beantrage die Entfernung der Veröffentlichung mit der ID {{id}}.\n\nGrund (z. B. ich bin der Autor des Originalinhalts):\n",
+    removal_policy:
+      "Anträge auf Entfernung werden nur vom Autor des Originalinhalts angenommen. Anträge von Plattformen, Unternehmen oder sonstigen Dritten werden nicht berücksichtigt.",
     source_publication: "Originalveröffentlichung",
     consulted_at: "Abgerufen am",
     added_to_db: "Zur Datenbank hinzugefügt",

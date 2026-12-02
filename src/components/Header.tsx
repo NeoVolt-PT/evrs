@@ -102,7 +102,7 @@ function FlagIcon({ code }: { code: string }) {
 
 /** Shared pill style for every top-bar control (VS, Incentives, units, language, theme). */
 const PILL =
-  "px-2.5 py-1 rounded-full border transition text-xs font-semibold inline-flex items-center gap-1 cursor-pointer";
+  "px-2.5 py-1 rounded-full border transition text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0";
 
 function ThemeToggle() {
   const { t } = useTranslation();
@@ -174,7 +174,7 @@ export default function Header() {
           EVRS <span className="text-primary hidden sm:inline">| by NeoVolt-PT</span>
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-4 text-sm">
+        <div className="flex items-center gap-2 sm:gap-3 text-sm">
           <Link
             href="/compare"
             className={`${PILL} bg-emerald-900/30 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/50 hidden! md:inline-flex!`}
@@ -195,19 +195,19 @@ export default function Header() {
           </Link>
           <Link
             href="/results?brand=Incentives"
-            className={`${PILL} bg-purple-900/30 text-purple-300 border-purple-500/40 hover:bg-purple-900/50`}
+            className={`${PILL} bg-purple-900/30 text-purple-300 border-purple-500/40 hover:bg-purple-900/50 hidden! sm:inline-flex!`}
           >
             {t("nav_incentives")}
           </Link>
           <Link
             href="/about"
-            className="text-gray-300 hover:text-primary transition font-medium"
+            className={`${PILL} bg-amber-900/30 text-amber-300 border-amber-500/40 hover:bg-amber-900/50 hidden! md:inline-flex!`}
           >
             {t("nav_about")}
           </Link>
           <Link
             href="/contact"
-            className="text-gray-300 hover:text-primary transition font-medium"
+            className={`${PILL} bg-pink-900/30 text-pink-300 border-pink-500/40 hover:bg-pink-900/50 hidden! md:inline-flex!`}
           >
             {t("nav_contact")}
           </Link>

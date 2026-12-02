@@ -157,6 +157,11 @@ EXCLUDED_NON_CAR_KEYWORDS = (
 )
 
 
+_EXCLUDED_NON_CAR_RE = re.compile(
+    r"(?<![a-z0-9])(?:" + "|".join(re.escape(k) for k in EXCLUDED_NON_CAR_KEYWORDS) + r")(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
 def build_google_news_rss_url(query: str, hl: str = "en-US", gl: str = "US", ceid: str = "US:en") -> str:
     encoded_q = urllib.parse.quote(query)
     return f"https://news.google.com/rss/search?q={encoded_q}&hl={hl}&gl={gl}&ceid={ceid}"
@@ -168,10 +173,10 @@ def should_analyze_article(title: str, summary: str) -> bool:
     Rejects articles about e-bikes, scooters, power stations, mowers, planes, etc.
     so 100% of free AI tokens are spent on EV cars and EV government policies.
     """
-    combined = f"{title or ''} {summary or ''}".lower()
-    if any(kw in combined for kw in EXCLUDED_NON_CAR_KEYWORDS):
-        return False
-    return True
+    combined = f"{title or ''} {summary or ''}"
+    # Whole-word match: plain substring matching made "lectric" (e-bike brand) match "electric",
+    # which silently discarded ~40% of all EV articles and forum posts.
+    return _EXCLUDED_NON_CAR_RE.search(combined) is None
 
 
 CANONICAL_MODELS_MAP = {

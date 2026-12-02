@@ -81,6 +81,16 @@ function ContactForm() {
       <div className="glow-card p-6 md:p-8 rounded-2xl bg-card/80 border border-border">
         <p className="text-sm text-gray-400 mb-6">{t("contact_subtitle")}</p>
 
+        {removalId && (
+          <div
+            role="note"
+            className="mb-6 rounded-lg border border-amber-700/40 bg-amber-950/20 p-4 text-xs leading-relaxed text-amber-100/90"
+          >
+            <strong className="block mb-1 text-amber-300">⚖️ {t("request_removal")}</strong>
+            {t("removal_policy")}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Anti-spam Honeypot field (hidden from real users) */}
           <input
