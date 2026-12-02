@@ -189,3 +189,17 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.recalculate_all_stats() FROM PUBLIC, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Backup of Reddit reports removed for licensing reasons, kept so they can be restored if a
+-- Reddit content agreement is signed (scripts/sql/restore_reddit_reports.sql).
+-- Same columns as reports (incl. primary key / unique source_link) + the vehicle's brand/model,
+-- so a report can be restored even if its vehicle row was deleted meanwhile.
+-- Private: RLS on and NO public policy.
+CREATE TABLE IF NOT EXISTS public.reports_reddit_backup (
+    LIKE public.reports INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING INDEXES
+);
+ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS vehicle_brand VARCHAR(100);
+ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS vehicle_model VARCHAR(100);
+ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS backed_up_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL;
+ALTER TABLE public.reports_reddit_backup ENABLE ROW LEVEL SECURITY;

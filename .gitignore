@@ -43,3 +43,6 @@ next-env.d.ts
 
 # python
 __pycache__/
+
+# local data backups (never commit third-party content)
+/backups/
