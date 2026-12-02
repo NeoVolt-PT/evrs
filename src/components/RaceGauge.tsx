@@ -2,6 +2,8 @@
 
 import { useTranslation } from "react-i18next";
 import { useUnit } from "@/components/Providers";
+import { computeEvrsScore, SCORED_CATEGORIES } from "@/lib/evrsScore";
+import { CATEGORY_STYLES } from "@/lib/reportCategories";
 
 export interface GaugeReportItem {
   type: string;
@@ -19,39 +21,10 @@ export default function RaceGauge({ vehicleName, reports, averageRangeKm }: Race
   const { t } = useTranslation();
   const { formatRangeKm } = useUnit();
 
-  const total = reports.length;
+  // Scoring rules live in src/lib/evrsScore.ts (Informational / Incentives are never scored).
+  const { score, total, counts, issueCount, informationalCount } = computeEvrsScore(reports);
   if (total === 0) return null;
-
-  let positivesCount = 0;
-  let realRangeCount = 0;
-  let batteryCount = 0;
-  let mechanicalCount = 0;
-  let contradictoryCount = 0;
-
-  for (const r of reports) {
-    if (r.type === "Positives") positivesCount++;
-    else if (r.type === "Real Range") realRangeCount++;
-    else if (r.type === "Battery") batteryCount++;
-    else if (r.type === "Mechanical") mechanicalCount++;
-    if (r.contradictory_info) contradictoryCount++;
-  }
-
-  const criticalCount = batteryCount + mechanicalCount;
-
-  // Bayesian Volume-Weighted EVRS 0-100 Score
-  const weightedPoints =
-    1.0 * positivesCount +
-    0.85 * realRangeCount -
-    0.15 * batteryCount -
-    0.1 * contradictoryCount;
-
-  const rawRatio = Math.max(0, Math.min(1, weightedPoints / total));
-  const priorWeight = 3;
-  const priorBaseline = 50;
-  const score = Math.max(
-    0,
-    Math.min(100, Math.round((priorBaseline * priorWeight + rawRatio * 100 * total) / (priorWeight + total)))
-  );
+  const pct = (n: number) => Math.round((n / total) * 100);
 
   let tierLabel = t("index_tier_optimal");
   let tierColorClass = "text-emerald-400 border-emerald-500/40 bg-emerald-950/40";
@@ -71,9 +44,9 @@ export default function RaceGauge({ vehicleName, reports, averageRangeKm }: Race
   if (total >= 15) confidenceLabel = t("confidence_high");
   else if (total >= 5) confidenceLabel = t("confidence_medium");
 
-  const posPct = Math.round((positivesCount / total) * 100);
-  const rangePct = Math.round((realRangeCount / total) * 100);
-  const critPct = Math.round((criticalCount / total) * 100);
+  const posPct = pct(counts.Positives || 0);
+  const rangePct = pct(counts["Real Range"] || 0);
+  const critPct = pct(issueCount);
 
   const needleAngleDeg = -120 + (score / 100) * 240;
   const ticks = [0, 20, 40, 60, 80, 100];
@@ -193,50 +166,32 @@ export default function RaceGauge({ vehicleName, reports, averageRangeKm }: Race
           </svg>
         </div>
         <div className="md:col-span-7 space-y-4">
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="font-medium text-emerald-400 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-                {t("type_positives")}
-              </span>
-              <span className="text-gray-300 font-mono">
-                {positivesCount} ({posPct}%)
-              </span>
-            </div>
-            <div className="w-full h-2.5 bg-background rounded-full overflow-hidden border border-border">
-              <div className="h-full bg-emerald-500 rounded-full transition-all duration-700" style={{ width: `${posPct}%` }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="font-medium text-blue-400 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-400 inline-block"></span>
-                {t("type_real_range")}
-              </span>
-              <span className="text-gray-300 font-mono">
-                {realRangeCount} ({rangePct}%)
-              </span>
-            </div>
-            <div className="w-full h-2.5 bg-background rounded-full overflow-hidden border border-border">
-              <div className="h-full bg-blue-500 rounded-full transition-all duration-700" style={{ width: `${rangePct}%` }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="font-medium text-red-400 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-orange-400 to-red-500 inline-block"></span>
-                {t("critical_issues")}
-              </span>
-              <span className="text-gray-300 font-mono">
-                {criticalCount} ({critPct}%) — {t("type_battery")}: {batteryCount} | {t("type_mechanical")}: {mechanicalCount}
-              </span>
-            </div>
-            <div className="w-full h-2.5 bg-background rounded-full overflow-hidden border border-border">
-              <div className="h-full bg-gradient-to-r from-orange-500 to-red-500 rounded-full transition-all duration-700" style={{ width: `${critPct}%` }} />
-            </div>
-          </div>
+          {SCORED_CATEGORIES.map((cat) => {
+            const style = CATEGORY_STYLES[cat];
+            const n = counts[cat] || 0;
+            const p = pct(n);
+            return (
+              <div key={cat}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className={`font-medium ${style.text} flex items-center gap-1.5`}>
+                    <span className={`w-2.5 h-2.5 rounded-full ${style.fill} inline-block`}></span>
+                    {t(style.labelKey)}
+                  </span>
+                  <span className="text-gray-300 font-mono">
+                    {n} ({p}%)
+                  </span>
+                </div>
+                <div className="w-full h-2.5 bg-background rounded-full overflow-hidden border border-border">
+                  <div className={`h-full ${style.fill} rounded-full transition-all duration-700`} style={{ width: `${p}%` }} />
+                </div>
+              </div>
+            );
+          })}
+          {informationalCount > 0 && (
+            <p className="text-[11px] text-gray-400">
+              {t("informational_not_scored", { count: informationalCount })}
+            </p>
+          )}
 
           <div className="mt-4 p-3.5 rounded-xl bg-background/70 border border-border/80 text-xs text-gray-300 leading-relaxed">
             <strong className="text-primary block mb-1 uppercase tracking-wider text-[11px]">

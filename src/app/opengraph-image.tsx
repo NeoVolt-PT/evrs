@@ -72,7 +72,7 @@ export default async function Image() {
             marginBottom: 44,
           }}
         >
-          Real-world autonomy, battery health, NHTSA safety reports & owner telemetry at www.neovolt.app
+          Real-world autonomy, battery health, NHTSA safety reports & owner reports at www.neovolt.app
         </div>
 
         <div

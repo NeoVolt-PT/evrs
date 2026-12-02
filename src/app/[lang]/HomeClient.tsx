@@ -18,7 +18,7 @@ export default function Home({ stats }: { stats: HomeStats }) {
   return (
     <main className="flex flex-col items-center justify-center px-6 py-10 bg-transparent text-foreground mt-6 mb-20">
       <div className="max-w-4xl w-full space-y-8 text-center">
-        {/* Live Telemetry Pulse Badge */}
+        {/* Hero badge */}
         <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-mono tracking-wider uppercase shadow-sm">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>

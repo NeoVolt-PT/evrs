@@ -21,6 +21,7 @@ from agents_config import (
     get_alnum_vehicle_key,
     deduplicate_database_vehicles,
 )
+import pending_queue
 from provider_blocklist import BlocklistRefresher, mentions_blocked_provider, purge_blocked_reports
 from sources import NEWS_TEXT_LIMIT, _record_source, describe_source, fetch_feed, fetch_forums, is_excluded_source
 
@@ -199,7 +200,10 @@ BRAND_ALIASES = {
     "omoda": "Omoda",
 }
 
-VALID_REPORT_TYPES = {"Real Range", "Mechanical", "Battery", "Positives", "Incentives"}
+# 'Informational' = neutral content (guides, specs, maintenance, launches): shown on the site, never scored.
+VALID_REPORT_TYPES = {
+    "Real Range", "Mechanical", "Battery", "Electronics", "Positives", "Incentives", "Informational"
+}
 
 # Prioritized list of Groq chat/text models (updated for current GroqCloud production models)
 PREFERRED_GROQ_MODELS = [
@@ -428,7 +432,7 @@ def analyze_with_ai(text: str, hint_country: str = None, source_context: str = "
         "brand": "Exact Brand Name (e.g., Tesla, Hyundai, BYD) OR 'Incentives' if it is a general government/country policy or EV incentive.",
         "model": "Exact Specific Model Name (e.g., Model 3, Ioniq 5, ID.4). If type is 'Incentives' and no single car model is specified, put the short Program/Law Name or Country Name here (e.g., 'Fundo Ambiental', 'Plan MOVES', 'Bonus Écologique', 'Portugal', 'United States').",
         "country": "Country or Region where the policy/incentive/discount applies (e.g., 'Portugal', 'Brazil', 'United States', 'European Union', 'Germany', 'France', 'Spain', 'United Kingdom', 'China', 'Norway', 'Canada', 'Australia', 'Global').",
-        "type": "Must be exactly one of: 'Real Range', 'Mechanical', 'Battery', 'Positives', or 'Incentives'. Use 'Incentives' for any financial aid, tax credit, discount, or political electrification measure.",
+        "type": "Must be exactly one of: 'Real Range', 'Battery', 'Mechanical', 'Electronics', 'Positives', 'Informational', or 'Incentives'. {REPORT_TYPE_RULES} Use 'Positives' only for explicit praise or good owner experience. Use 'Real Range' for measured or reported real-world range/consumption. Use 'Informational' for neutral content with no positive or negative verdict on the vehicle: maintenance or how-to guides, specifications, launches, price lists, comparisons without a conclusion, or general news. Use 'Incentives' for any financial aid, tax credit, discount, or political electrification measure.",
         "description": "Write a clear, comprehensive, well-structured technical summary in International English with 4 to 6 complete sentences (minimum 60 words). If an incentive has expired or ended, explicitly mention 'Expired' in the description. Wrap the 4 to 8 most important keywords, amounts, or findings in double asterisks like **€4,000 subsidy**, **$7,500 tax credit**, **450 km real range**, **LFP battery**, or **tax exemption** so they can be highlighted in the UI.",
         "language_original": "e.g., 'EN', 'PT', 'FR', 'ES', 'DE'",
         "contradictory_info": true or false (boolean),
@@ -546,9 +550,10 @@ def save_to_supabase(data, link, consulted_at=None):
         return False
 
     try:
-        report_type = data.get('type', 'Positives')
+        # Unknown/missing type -> neutral, so a model error can never inflate or deflate a gauge.
+        report_type = data.get('type', 'Informational')
         if report_type not in VALID_REPORT_TYPES:
-            report_type = 'Positives'
+            report_type = 'Informational'
 
         country = (data.get('country') or '').strip()
         if report_type == 'Incentives':
@@ -610,13 +615,24 @@ def save_to_supabase(data, link, consulted_at=None):
 
             # 2. Insert Report (fallback without optional columns if DB migration hasn't been applied yet)
             try:
-                supabase.table('reports').insert(report_payload).execute()
+                insert_res = supabase.table('reports').insert(report_payload).execute()
             except Exception as e:
                 print(f"Warning: report insert failed ({e}); retrying without optional columns.")
                 report_payload.pop("contradictory_info", None)
                 report_payload.pop("estimated_range_km", None)
                 report_payload.pop("consulted_at", None)
-                supabase.table('reports').insert(report_payload).execute()
+                insert_res = supabase.table('reports').insert(report_payload).execute()
+
+            # Classified with the current rules: reclassify_reports.py must not redo it (best effort).
+            try:
+                new_id = (insert_res.data or [{}])[0].get("id")
+                if new_id:
+                    supabase.table("report_classification").upsert(
+                        {"report_id": new_id, "old_type": None, "new_type": report_type},
+                        on_conflict="report_id",
+                    ).execute()
+            except Exception as e:
+                print(f"Warning: could not record classification (run schema.sql?): {e}")
 
             # 3. Update Vehicle Stats
             update_vehicle_stats(vehicle_id, estimated_range_km)
@@ -628,7 +644,21 @@ def save_to_supabase(data, link, consulted_at=None):
         return False
     return False
 
-STAT_KEYS = ("fetched", "duplicate", "removed", "blocked", "prefiltered", "analyzed", "saved")
+STAT_KEYS = ("fetched", "duplicate", "removed", "blocked", "prefiltered", "analyzed", "deferred", "saved")
+
+# Issue categories: shared by the article prompt and scrapers/reclassify_reports.py.
+REPORT_TYPE_RULES = (
+    "Use an issue type ONLY when the text reports an actual fault, failure, defect, recall, or owner complaint: "
+    "'Battery' = high-voltage battery pack, cells, BMS, degradation/State of Health, battery fire, fast-charging "
+    "capacity loss; 'Mechanical' = electric motor, reduction gear, suspension, steering, brakes, wheels, body, "
+    "leaks, noises, HVAC/heat-pump hardware; 'Electronics' = software bugs, infotainment, screens, sensors, "
+    "cameras, driver assistance (ADAS), keys/locks, 12V system, on-board charger/ICCU/inverter electronics, "
+    "charging-port communication errors."
+)
+
+# After this many consecutive "every AI provider failed" results, assume quotas are exhausted for today
+# and queue the remaining articles without calling the AI again.
+AI_FAILURES_BEFORE_PAUSE = 3
 
 
 def _stats_rows(stage_stats: dict) -> list[tuple[str, dict]]:
@@ -725,8 +755,10 @@ def main():
     ).start()
 
     source_stats: dict = {}
-    articles = fetch_rss_data(source_stats)
-    print(f"Found {len(articles)} articles.")
+    # Articles deferred by earlier runs (AI quota exhausted) go first, before today's feeds.
+    queued_articles = pending_queue.load_due(supabase)
+    articles = queued_articles + fetch_rss_data(source_stats)
+    print(f"Found {len(articles)} articles ({len(queued_articles)} from the retry queue).")
 
     stage_stats: dict = {}
 
@@ -747,8 +779,18 @@ def main():
     blocked_count = 0
     seen_links: set[str] = set()  # same post can arrive via several feeds in one run
     removed_links = load_removed_links()
-    
+    deferred_links: set[str] = set()
+    ai_failures_in_row = 0
+    ai_paused = False
+    processed_upto = 0
+
+    def defer(article: dict, reason: str) -> None:
+        if pending_queue.defer(supabase, article, reason):
+            deferred_links.add(article.get("link", ""))
+            bump(article, "deferred")
+
     for idx, article in enumerate(articles):
+        processed_upto = idx
         if new_registries >= MAX_REGISTRIES_PER_RUN:
             print(f"\nAtingido o limite configurado de novos registos ({MAX_REGISTRIES_PER_RUN}). A parar scraper...")
             break
@@ -797,6 +839,10 @@ def main():
             bump(article, "prefiltered")
             continue
 
+        if ai_paused:
+            defer(article, "AI quota exhausted earlier in this run")
+            continue
+
         text_to_analyze = f"{article['title']} - {article['summary']}"
         hint_country = article.get("hint_country")
         print(f"[{idx+1}/{len(articles)}] Analyzing [{article.get('source_name', '?')}]: {article['title'][:50]}...")
@@ -805,7 +851,18 @@ def main():
         extracted_data = analyze_with_ai(
             text_to_analyze, hint_country=hint_country, source_context=describe_source(article)
         )
-        
+
+        # None = every AI provider failed (quota, rate limit, outage): keep the article for the next run.
+        if extracted_data is None:
+            ai_failures_in_row += 1
+            defer(article, "All AI providers failed")
+            print(" -> Deferred to the next run (AI unavailable).")
+            if ai_failures_in_row >= AI_FAILURES_BEFORE_PAUSE:
+                ai_paused = True
+                print(f"\nAI unavailable {ai_failures_in_row} times in a row: queuing the remaining articles for tomorrow.")
+            continue
+        ai_failures_in_row = 0
+
         if isinstance(extracted_data, dict) and 'error' not in extracted_data:
             if 'brand' in extracted_data and 'model' in extracted_data:
                 print(f" -> Extracted: {extracted_data['brand']} {extracted_data['model']} | {extracted_data.get('type')}")
@@ -824,7 +881,20 @@ def main():
         else:
             print(" -> Ignored (Not relevant or error).")
             
+    else:
+        processed_upto = len(articles)  # loop finished without hitting the per-run limit
+
+    # Queued articles that were handled this run (saved, irrelevant, blocked, duplicate) leave the queue;
+    # those not reached (per-run limit) or deferred again stay for the next run.
+    reached = {a.get("link", "") for a in articles[:processed_upto]}
+    pending_queue.resolve(
+        supabase,
+        [a["link"] for a in queued_articles if a["link"] in reached and a["link"] not in deferred_links],
+    )
+
     print(f"Blocked {blocked_count} articles referencing vehicle-history providers.")
+    if deferred_links:
+        print(f"Deferred {len(deferred_links)} articles to the next run (AI unavailable).")
     print_run_stats(stage_stats, source_stats)
 
     # Fetch total amount of registries

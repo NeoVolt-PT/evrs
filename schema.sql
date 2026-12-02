@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
 CREATE TABLE IF NOT EXISTS public.reports (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     vehicle_id UUID NOT NULL REFERENCES public.vehicles(id) ON DELETE CASCADE,
-    type VARCHAR(50) NOT NULL, -- e.g., 'Real Range', 'Mechanical', 'Battery', 'Positives'
+    type VARCHAR(50) NOT NULL, -- 'Positives', 'Real Range', 'Battery', 'Mechanical', 'Electronics', 'Informational', 'Incentives'
     description TEXT NOT NULL,
     source_link VARCHAR(2048) UNIQUE, -- Used for deduplication
     source_count INTEGER DEFAULT 1 NOT NULL,
@@ -106,6 +106,34 @@ BEGIN
 END
 $$;
 
+
+-- ---------------------------------------------------------------------------
+-- report_classification: one row per report classified with the current categories
+-- (Positives, Real Range, Battery, Mechanical, Electronics, Informational). Written by the scraper for new
+-- reports and by scrapers/reclassify_reports.py for old ones; old_type keeps the previous value (audit/revert).
+-- Private: RLS on and NO public policy (service role only).
+CREATE TABLE IF NOT EXISTS public.report_classification (
+    report_id UUID PRIMARY KEY REFERENCES public.reports(id) ON DELETE CASCADE,
+    old_type VARCHAR(50),
+    new_type VARCHAR(50) NOT NULL,
+    classified_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+ALTER TABLE public.report_classification ENABLE ROW LEVEL SECURITY;
+
+-- ---------------------------------------------------------------------------
+-- pending_analysis: articles the scraper could not analyse because every AI provider failed
+-- (daily token quota exhausted, rate limits, outage). Retried on the next daily run
+-- (scrapers/pending_queue.py). Private: RLS on and NO public policy (service role only).
+CREATE TABLE IF NOT EXISTS public.pending_analysis (
+    source_link VARCHAR(2048) PRIMARY KEY,
+    article JSONB NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 1,
+    last_error TEXT,
+    queued_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    next_attempt_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pending_analysis_next_attempt_idx ON public.pending_analysis (next_attempt_at);
+ALTER TABLE public.pending_analysis ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- Publication removal (author requests)
@@ -203,3 +231,23 @@ ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS vehicle_brand 
 ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS vehicle_model VARCHAR(100);
 ALTER TABLE public.reports_reddit_backup ADD COLUMN IF NOT EXISTS backed_up_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL;
 ALTER TABLE public.reports_reddit_backup ENABLE ROW LEVEL SECURITY;
+
+-- ---------------------------------------------------------------------------
+-- PRIVATE tables: never readable or writable through the public API (anon / authenticated keys).
+-- RLS alone is not enough if someone later disables it or adds a policy in the dashboard, so table
+-- privileges are revoked too. The scraper uses the service role, which bypasses both.
+DO $$
+DECLARE
+    t   TEXT;
+    pol RECORD;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['removed_sources', 'reports_reddit_backup', 'pending_analysis', 'report_classification']
+    LOOP
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+        FOR pol IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = t LOOP
+            EXECUTE format('DROP POLICY %I ON public.%I', pol.policyname, t);
+        END LOOP;
+        EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
+    END LOOP;
+END
+$$;
