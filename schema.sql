@@ -34,7 +34,7 @@ ALTER TABLE public.reports ADD COLUMN IF NOT EXISTS estimated_range_km NUMERIC(1
 ALTER TABLE public.reports ADD COLUMN IF NOT EXISTS consulted_at TIMESTAMP WITH TIME ZONE;
 
 -- Table: blocked_providers
--- Vehicle-history / VIN-check providers (partner carVertical + competitors). Publications that mention
+-- Vehicle-history / VIN-check providers (content policy: not featured on the platform). Publications that mention
 -- them are skipped by the scraper and hidden by the web app. Seeded from src/lib/providerBlocklist.seed.json
 -- and extended by the scraper's background discovery job.
 CREATE TABLE IF NOT EXISTS public.blocked_providers (
@@ -106,3 +106,55 @@ BEGIN
 END
 $$;
 
+
+-- ---------------------------------------------------------------------------
+-- Publication removal (author requests)
+-- removed_sources: links that were removed on request; the scraper skips them so they are never re-added.
+-- Private: RLS on and NO public policy (only the service role / SQL editor can read or write it).
+CREATE TABLE IF NOT EXISTS public.removed_sources (
+    source_link VARCHAR(2048) PRIMARY KEY,
+    report_id UUID,
+    reason TEXT,
+    removed_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+ALTER TABLE public.removed_sources ENABLE ROW LEVEL SECURITY;
+
+-- Usage (Supabase SQL Editor):  select public.remove_publication('<report uuid>', 'Author request');
+-- Deletes the report, remembers its link, and recalculates the vehicle's stats in one transaction.
+CREATE OR REPLACE FUNCTION public.remove_publication(p_report_id UUID, p_reason TEXT DEFAULT 'Author request')
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+    v_vehicle UUID;
+    v_link TEXT;
+BEGIN
+    SELECT vehicle_id, source_link INTO v_vehicle, v_link FROM public.reports WHERE id = p_report_id;
+    IF NOT FOUND THEN
+        RETURN 'Not found: ' || p_report_id;
+    END IF;
+
+    IF v_link IS NOT NULL THEN
+        INSERT INTO public.removed_sources (source_link, report_id, reason)
+        VALUES (v_link, p_report_id, p_reason)
+        ON CONFLICT (source_link) DO NOTHING;
+    END IF;
+
+    DELETE FROM public.reports WHERE id = p_report_id;
+
+    UPDATE public.stats s SET
+        total_reports = (SELECT count(*) FROM public.reports r WHERE r.vehicle_id = v_vehicle),
+        average_range_km = (SELECT round(avg(r.estimated_range_km), 2) FROM public.reports r
+                            WHERE r.vehicle_id = v_vehicle AND r.estimated_range_km IS NOT NULL),
+        average_range_miles = (SELECT round(avg(r.estimated_range_km) * 0.621371, 2) FROM public.reports r
+                               WHERE r.vehicle_id = v_vehicle AND r.estimated_range_km IS NOT NULL),
+        last_updated = timezone('utc'::text, now())
+    WHERE s.vehicle_id = v_vehicle;
+
+    RETURN 'Removed ' || p_report_id || ' (' || coalesce(v_link, 'no link') || ')';
+END;
+$$;
+-- Functions in "public" are callable by anyone via the API unless revoked: admin-only.
+REVOKE ALL ON FUNCTION public.remove_publication(UUID, TEXT) FROM PUBLIC, anon, authenticated;

@@ -461,7 +461,7 @@ function ReportCard({ report }: { report: ReportItem }) {
             <dt className="text-gray-500">{t("publication_id")}:</dt>
             <dd className="font-mono text-[11px] text-gray-300 select-all break-all">{report.id}</dd>
             <dd>
-              <Link href={removalHref} className="text-gray-400 hover:text-primary underline">
+              <Link href={removalHref} title={t("removal_policy")} className="text-gray-400 hover:text-primary underline">
                 {t("request_removal")}
               </Link>
             </dd>

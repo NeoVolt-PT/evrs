@@ -1,7 +1,7 @@
 """
 Vehicle-history / VIN-check provider blocklist.
 
-carVertical is a project partner; publications that mention it or any competing provider must not be
+Content policy: the platform does not feature vehicle-history / VIN-check companies; publications that mention any of them must not be
 published. This module:
   * loads the shared seed list (src/lib/providerBlocklist.seed.json, also used by the web app),
   * merges providers already stored in Supabase (table `blocked_providers`),

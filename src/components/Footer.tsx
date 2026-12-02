@@ -92,34 +92,6 @@ export default function Footer() {
           >
             🔌 {t("buy_accessories")} (Wallbox & Type 2 / CCS) →
           </a>
-          <a
-            href="https://www.carvertical.com"
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            onClick={() =>
-              trackEvent("click_affiliate_partner", {
-                partner: "carvertical_vin_check",
-                placement: "footer",
-              })
-            }
-            className="text-xs text-gray-300 hover:text-primary transition"
-          >
-            🛡️ {t("partner_vin_cta")}
-          </a>
-          <a
-            href="https://abetterrouteplanner.com"
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            onClick={() =>
-              trackEvent("click_affiliate_partner", {
-                partner: "abrp_route_planner",
-                placement: "footer",
-              })
-            }
-            className="text-xs text-gray-300 hover:text-primary transition"
-          >
-            🗺️ {t("partner_charging_title")} →
-          </a>
         </div>
       </div>
 

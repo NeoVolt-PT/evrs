@@ -1,5 +1,5 @@
 {
-  "_comment": "Vehicle-history / VIN-check providers (carVertical = partner, plus competitors). Publications mentioning any of these are excluded. Each entry: canonical name + aliases (matched case-insensitively on word boundaries; spaces/hyphens/dots are interchangeable). The scraper's background discovery adds more entries to the Supabase table blocked_providers.",
+  "_comment": "Vehicle-history / VIN-check providers (content policy: the platform does not feature car-history check companies). Publications mentioning any of these are excluded. Each entry: canonical name + aliases (matched case-insensitively on word boundaries; spaces/hyphens/dots are interchangeable). The scraper's background discovery adds more entries to the Supabase table blocked_providers.",
   "providers": [
     { "name": "carVertical", "aliases": ["car vertical", "carvertical.com"] },
     { "name": "Carfax", "aliases": ["carfax.com", "carfax.eu", "carfax canada"] },
