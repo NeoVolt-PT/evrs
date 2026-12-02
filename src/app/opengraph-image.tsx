@@ -78,12 +78,12 @@ export default async function Image() {
         <div
           style={{
             display: "flex",
-            gap: "20px",
+            gap: "14px",
           }}
         >
           <div
             style={{
-              padding: "12px 24px",
+              padding: "12px 18px",
               borderRadius: "9999px",
               backgroundColor: "rgba(16, 185, 129, 0.2)",
               border: "1px solid #10b981",
@@ -96,7 +96,7 @@ export default async function Image() {
           </div>
           <div
             style={{
-              padding: "12px 24px",
+              padding: "12px 18px",
               borderRadius: "9999px",
               backgroundColor: "rgba(59, 130, 246, 0.2)",
               border: "1px solid #3b82f6",
@@ -109,7 +109,20 @@ export default async function Image() {
           </div>
           <div
             style={{
-              padding: "12px 24px",
+              padding: "12px 18px",
+              borderRadius: "9999px",
+              backgroundColor: "rgba(234, 179, 8, 0.2)",
+              border: "1px solid #eab308",
+              color: "#facc15",
+              fontSize: 20,
+              fontWeight: 700,
+            }}
+          >
+            🟡 Electronics
+          </div>
+          <div
+            style={{
+              padding: "12px 18px",
               borderRadius: "9999px",
               backgroundColor: "rgba(249, 115, 22, 0.2)",
               border: "1px solid #f97316",
@@ -118,11 +131,11 @@ export default async function Image() {
               fontWeight: 700,
             }}
           >
-            🟠 Battery
+            🟠 Mechanical
           </div>
           <div
             style={{
-              padding: "12px 24px",
+              padding: "12px 18px",
               borderRadius: "9999px",
               backgroundColor: "rgba(239, 68, 68, 0.2)",
               border: "1px solid #ef4444",
@@ -131,7 +144,7 @@ export default async function Image() {
               fontWeight: 700,
             }}
           >
-            🔴 Mechanical
+            🔴 Battery
           </div>
         </div>
       </div>

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { incentivesPath, isLocale, localizePath, swapLocale } from "@/lib/i18nRoutes";
 import { rememberLocale, useLocale } from "@/lib/useLocale";
-import { useUnit } from "@/components/Providers";
 import { getServerTheme, getTheme, setTheme, subscribeTheme } from "@/lib/theme";
 
 function FlagIcon({ code }: { code: string }) {
@@ -150,7 +149,6 @@ export default function Header() {
   const lang = useLocale();
   const pathname = usePathname();
   const router = useRouter();
-  const { unit, toggleUnit } = useUnit();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -220,15 +218,6 @@ export default function Header() {
           >
             {t("nav_contact")}
           </Link>
-
-          <button
-            type="button"
-            onClick={toggleUnit}
-            title={t("unit_toggle_tooltip")}
-            className={`${PILL} bg-blue-900/30 text-blue-300 border-blue-500/40 hover:bg-blue-900/50`}
-          >
-            {unit.toUpperCase()}
-          </button>
 
           <ThemeToggle />
 

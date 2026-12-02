@@ -2,29 +2,11 @@
 
 import i18n from "i18next";
 import { initReactI18next, I18nextProvider } from "react-i18next";
-import { createContext, useContext, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { frTranslation } from "@/lib/locales/fr";
 import { esTranslation } from "@/lib/locales/es";
 import { deTranslation } from "@/lib/locales/de";
 import { complianceTranslations } from "@/lib/locales/compliance";
-
-export type DistanceUnit = "km" | "miles";
-
-interface UnitContextValue {
-  unit: DistanceUnit;
-  toggleUnit: () => void;
-  formatRangeKm: (rangeKm: number) => string;
-}
-
-const UnitContext = createContext<UnitContextValue>({
-  unit: "km",
-  toggleUnit: () => {},
-  formatRangeKm: (rangeKm: number) => `${Math.round(rangeKm)} km`,
-});
-
-export function useUnit() {
-  return useContext(UnitContext);
-}
 
 const resources = {
   en: {
@@ -41,7 +23,6 @@ const resources = {
       "contradictory_warning": "Contradictory Info Warning",
       "carbon_offset": "Offset your EV carbon footprint",
       "buy_accessories": "EV Accessories",
-      "unit_pref": "Unit Preference:",
       "recent_searches": "Recent Searches:",
       "brands": "Brands",
       "models": "Models",
@@ -91,9 +72,8 @@ const resources = {
       "in_preparation": "In preparation.",
       "adsense_placeholder": "Sponsored EV Partner",
       "rights_reserved": "All rights reserved. EVRS Project.",
-      "unit_toggle_tooltip": "Switch distance unit (KM / MILES)",
       "evrs_index_title": "EVRS Reliability & Range Index",
-      "evrs_index_subtitle": "Composite 0–100 score based on report volume, positives, real range, and critical issues",
+      "evrs_index_subtitle": "0–100 score weighted by severity: positive and real-range reports raise it; electronics, mechanical and battery issues lower it",
       "index_tier_critical": "CRITICAL RISK",
       "index_tier_moderate": "BALANCED / RANGE",
       "index_tier_optimal": "OPTIMAL RELIABILITY",
@@ -101,9 +81,9 @@ const resources = {
       "confidence_low": "Low Volume",
       "confidence_medium": "Moderate Volume",
       "confidence_high": "High Volume",
-      "critical_issues": "Issues (Battery, Mechanical & Electronics)",
+      "critical_issues": "Issues (Electronics, Mechanical & Battery)",
       "verdict_title": "EVRS Original Analytical Verdict",
-      "verdict_summary": "Based on {{total}} scored reports for {{vehicle}}, the EVRS Index stands at {{score}}/100 ({{tier}}). Positive feedback accounts for {{posPct}}% of reports, Real Range analysis represents {{rangePct}}%, and issues (Battery, Mechanical & Electronics) represent {{critPct}}%.",
+      "verdict_summary": "Based on {{total}} scored reports for {{vehicle}}, the EVRS Index stands at {{score}}/100 ({{tier}}). Positive feedback accounts for {{posPct}}% of reports, Real Range analysis represents {{rangePct}}%, and issues (Electronics, Mechanical & Battery) represent {{critPct}}%.",
       "verdict_range_note": "Verified real-world range reports indicate an estimated average autonomy of {{range}} under real driving conditions.",
       "partner_section_title": "Recommended EV Tools & Accessories",
       "partner_badge": "Partner / Affiliate",
@@ -119,15 +99,15 @@ const resources = {
       "methodology_card1_title": "1. Multi-Source Legal Aggregation",
       "methodology_card1_desc": "Our daily automated pipeline analyzes public NHTSA safety complaints, official EV testing channels, and global owner communities.",
       "methodology_card2_title": "2. AI Categorization & Range Extraction",
-      "methodology_card2_desc": "Every report is classified as Positives, Real Range, Battery, Mechanical, Electronics or Informational, extracting real-world km/miles autonomy figures. Informational reports are shown but not scored.",
-      "methodology_card3_title": "3. Bayesian 0–100 Race Gauge Index",
-      "methodology_card3_desc": "Scores are weighted by data volume and category severity—penalizing critical battery/mechanical faults while rewarding verified range and reliability.",
+      "methodology_card2_desc": "Every report is classified as Positives, Real Range, Electronics, Mechanical, Battery or Informational, and real-world range figures are extracted in km. Informational reports are shown but not scored.",
+      "methodology_card3_title": "3. Severity-weighted 0–100 Index",
+      "methodology_card3_desc": "Each scored report has a value from 1.0 (Positives) down to 0.0 (Battery issues). The index is their average on a 0–100 scale, starting from a neutral 50 so that a few reports cannot produce an extreme score.",
       "hero_live_badge": "INDEPENDENT EV REPORT AGGREGATOR • DAILY AI ANALYSIS",
       "faq_title": "Frequently Asked Questions (EV Range & Reliability)",
       "faq_q1": "Why does real-world EV range differ from WLTP or EPA ratings?",
       "faq_a1": "Official WLTP and EPA cycles are tested in controlled lab temperatures at moderate speeds. Real-world highway driving (120 km/h / 75 mph), winter heating, battery aging, and elevation changes typically reduce autonomy by 15% to 30%.",
-      "faq_q2": "How is the 0–100 EVRS Race Gauge Index calculated?",
-      "faq_a2": "The EVRS Index is a severity-weighted average of the scored reports: Positives (1.0), Real Range (0.75), Electronics issues (0.35), Mechanical issues (0.2) and Battery issues (0.0), scaled to 0–100. Contradictory reports count half, and every vehicle starts from a neutral 50 equivalent to 3 reports, so a few reports cannot produce an extreme score. Informational reports and incentives are not scored.",
+      "faq_q2": "How is the 0–100 EVRS Index calculated?",
+      "faq_a2": "Each scored report has a value by category: Positives 1.0, Real Range 0.75, Electronics issues 0.35, Mechanical issues 0.2 and Battery issues 0.0. The EVRS Index is the average of these values on a 0–100 scale. Every vehicle starts with 3 virtual neutral reports worth 50, so a few reports cannot produce an extreme score; the more real reports, the less this matters. Reports with contradictory information count half. Informational reports and incentives are listed but not scored. Example: 4 positive reports and 1 battery issue give (3×50 + 4×100 + 1×0) ÷ 8 = 69. Bands: below 40 Critical Risk, 40–69 Balanced, 70 and above Optimal Reliability.",
       "faq_q3": "What should I check before buying a used electric car?",
       "faq_a3": "Always inspect State of Health (SoH) battery diagnostics, fast-charging (DCFC) session stability, suspension/drive-unit noise, and official NHTSA/EU safety recalls.",
       "nav_about": "About",
@@ -169,7 +149,6 @@ const resources = {
       "contradictory_warning": "Aviso de Informação Contraditória",
       "carbon_offset": "Compensar Pegada de Carbono do VE",
       "buy_accessories": "Acessórios para VE",
-      "unit_pref": "Preferência de Unidade:",
       "recent_searches": "Pesquisas Recentes:",
       "brands": "Marcas",
       "models": "Modelos",
@@ -219,9 +198,8 @@ const resources = {
       "in_preparation": "Em preparação.",
       "adsense_placeholder": "Parceiro Patrocinado VE",
       "rights_reserved": "Todos os direitos reservados. Projeto EVRS.",
-      "unit_toggle_tooltip": "Alternar unidade de distância (KM / MILHAS)",
       "evrs_index_title": "Índice EVRS de Fiabilidade e Autonomia",
-      "evrs_index_subtitle": "Pontuação composta de 0 a 100 baseada no volume de dados, positivos, autonomia real e problemas críticos",
+      "evrs_index_subtitle": "Pontuação de 0 a 100 ponderada pela gravidade: relatos positivos e de autonomia real sobem-na; problemas de eletrónica, mecânica e bateria descem-na",
       "index_tier_critical": "RISCO CRÍTICO",
       "index_tier_moderate": "EQUILIBRADO / AUTONOMIA",
       "index_tier_optimal": "FIABILIDADE ÓTIMA",
@@ -229,9 +207,9 @@ const resources = {
       "confidence_low": "Volume Baixo",
       "confidence_medium": "Volume Moderado",
       "confidence_high": "Volume Elevado",
-      "critical_issues": "Problemas (Bateria, Mecânica e Eletrónica)",
+      "critical_issues": "Problemas (Eletrónica, Mecânica e Bateria)",
       "verdict_title": "Veredito Analítico Original EVRS",
-      "verdict_summary": "Com base em {{total}} relatórios pontuados para {{vehicle}}, o Índice EVRS é de {{score}}/100 ({{tier}}). O feedback positivo representa {{posPct}}% dos registos, a análise de Autonomia Real representa {{rangePct}}% e os problemas (Bateria, Mecânica e Eletrónica) representam {{critPct}}%.",
+      "verdict_summary": "Com base em {{total}} relatórios pontuados para {{vehicle}}, o Índice EVRS é de {{score}}/100 ({{tier}}). O feedback positivo representa {{posPct}}% dos registos, a análise de Autonomia Real representa {{rangePct}}% e os problemas (Eletrónica, Mecânica e Bateria) representam {{critPct}}%.",
       "verdict_range_note": "Os relatórios verificados indicam uma autonomia real média estimada de {{range}} em condições reais de condução.",
       "partner_section_title": "Ferramentas e Acessórios VE Recomendados",
       "partner_badge": "Parceiro / Afiliado",
@@ -247,15 +225,15 @@ const resources = {
       "methodology_card1_title": "1. Agregação Legal Multi-Fonte",
       "methodology_card1_desc": "O nosso pipeline diário analisa queixas oficiais de segurança (NHTSA), canais oficiais de testes VE e comunidades globais de proprietários.",
       "methodology_card2_title": "2. Categorização IA e Extração de Autonomia",
-      "methodology_card2_desc": "Cada relatório é classificado em Positivos, Autonomia Real, Bateria, Mecânica, Eletrónica ou Informativo, extraindo valores reais em km/milhas. Os relatos informativos são apresentados mas não pontuados.",
-      "methodology_card3_title": "3. Índice Bayesiano 0–100 em Manómetro de Corrida",
-      "methodology_card3_desc": "A pontuação pondera o volume de dados e a gravidade de cada categoria — penalizando falhas críticas de bateria/mecânica e premiando autonomia e fiabilidade comprovadas.",
+      "methodology_card2_desc": "Cada relatório é classificado em Positivos, Autonomia Real, Eletrónica, Mecânica, Bateria ou Informativo, e os valores de autonomia real são extraídos em km. Os relatos informativos são apresentados mas não pontuados.",
+      "methodology_card3_title": "3. Índice 0–100 ponderado pela gravidade",
+      "methodology_card3_desc": "Cada relatório pontuado tem um valor entre 1,0 (Positivos) e 0,0 (problemas de Bateria). O índice é a média desses valores numa escala de 0 a 100, partindo de um valor neutro de 50 para que poucos relatos não produzam uma pontuação extrema.",
       "hero_live_badge": "AGREGADOR INDEPENDENTE DE RELATOS SOBRE VE • ANÁLISE DIÁRIA COM IA",
       "faq_title": "Perguntas Frequentes (Autonomia Real e Fiabilidade VE)",
       "faq_q1": "Porque é que a autonomia real de um VE difere dos valores WLTP ou EPA?",
       "faq_a1": "Os ciclos oficiais WLTP e EPA são medidos em laboratório a temperaturas amenas. Em autoestrada (120 km/h), no inverno ou com o uso do ar condicionado, a autonomia real pode variar entre 15% a 30%.",
-      "faq_q2": "Como é calculado o Índice EVRS de 0 a 100 no Manómetro?",
-      "faq_a2": "O Índice EVRS é uma média ponderada pela gravidade dos relatórios pontuados: Positivos (1,0), Autonomia Real (0,75), problemas de Eletrónica (0,35), de Mecânica (0,2) e de Bateria (0,0), convertida para 0–100. Relatos contraditórios contam metade e cada veículo parte de um valor neutro de 50, equivalente a 3 relatos, para que poucos relatos não produzam uma pontuação extrema. Relatos informativos e incentivos não são pontuados.",
+      "faq_q2": "Como é calculado o Índice EVRS de 0 a 100?",
+      "faq_a2": "Cada relatório pontuado tem um valor conforme a categoria: Positivos 1,0, Autonomia Real 0,75, problemas de Eletrónica 0,35, de Mecânica 0,2 e de Bateria 0,0. O Índice EVRS é a média desses valores numa escala de 0 a 100. Cada veículo começa com 3 relatos neutros virtuais de valor 50, para que poucos relatos não produzam uma pontuação extrema; quantos mais relatos reais, menor esse efeito. Relatos com informação contraditória contam metade. Relatos informativos e incentivos são apresentados mas não pontuados. Exemplo: 4 relatos positivos e 1 problema de bateria dão (3×50 + 4×100 + 1×0) ÷ 8 = 69. Escalões: abaixo de 40 Risco Crítico, 40–69 Equilibrado, 70 ou mais Fiabilidade Ótima.",
       "faq_q3": "O que devo verificar antes de comprar um carro elétrico usado?",
       "faq_a3": "Verifique sempre o estado de saúde da bateria (SoH), estabilidade em carregamento rápido DC, histórico de recalls oficiais e eventuais ruídos na transmissão/suspensão.",
       "nav_about": "Sobre",
@@ -315,42 +293,5 @@ export function Providers({ children, lang }: { children: React.ReactNode; lang:
   // Language comes from the URL (/pt, /en, ...). One i18next clone per language: server renders for
   // different visitors never share a mutable language, and switching language is a navigation.
   const i18nInstance = useMemo(() => i18n.cloneInstance({ lng: lang }), [lang]);
-  const [unit, setUnit] = useState<DistanceUnit>(() => {
-    if (typeof window !== "undefined") {
-      const saved = window.localStorage.getItem("evrs_unit");
-      if (saved === "km" || saved === "miles") return saved;
-    }
-    return "km";
-  });
-
-  const toggleUnit = () => {
-    setUnit((prev) => {
-      const next = prev === "km" ? "miles" : "km";
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("evrs_unit", next);
-      }
-      return next;
-    });
-  };
-
-  const formatRangeKm = (rangeKm: number) => {
-    if (unit === "miles") {
-      return `${Math.round(rangeKm * 0.621371)} mi`;
-    }
-    return `${Math.round(rangeKm)} km`;
-  };
-
-  return (
-    <I18nextProvider i18n={i18nInstance}>
-      <UnitContext.Provider
-        value={{
-          unit,
-          toggleUnit,
-          formatRangeKm,
-        }}
-      >
-        {children}
-      </UnitContext.Provider>
-    </I18nextProvider>
-  );
+  return <I18nextProvider i18n={i18nInstance}>{children}</I18nextProvider>;
 }
