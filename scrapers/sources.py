@@ -1,5 +1,6 @@
 """
-Source collection for the EVRS scraper: owner forums, news and video feeds (Reddit stays in main.py).
+Source collection for the EVRS scraper: owner forums, news and video feeds.
+Reddit is not collected (commercial reuse requires a Reddit licence); see is_excluded_source().
 
 Why this module exists:
   * feedparser silently returns an EMPTY feed on HTTP 403/404/429, so blocked sources looked like
@@ -17,6 +18,7 @@ import re
 import time
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import urlparse
 
 import feedparser
 import requests
@@ -61,6 +63,18 @@ def _entry_body(entry) -> str:
     if contents and getattr(contents[0], "value", ""):
         return contents[0].value
     return getattr(entry, "summary", "") or getattr(entry, "description", "") or ""
+
+
+EXCLUDED_SOURCE_HOSTS = ("reddit.com", "redd.it")
+
+
+def is_excluded_source(link: str) -> bool:
+    """True for sources whose content must not be published (mirrors isExcludedSource in the web app)."""
+    try:
+        host = (urlparse(link).hostname or "").lower()
+    except ValueError:
+        return False
+    return any(host == h or host.endswith("." + h) for h in EXCLUDED_SOURCE_HOSTS)
 
 
 def http_get(url: str, headers: Optional[dict] = None) -> Optional[requests.Response]:

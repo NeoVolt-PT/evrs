@@ -42,9 +42,15 @@ export const metadata: Metadata = {
   authors: [{ name: "NeoVolt-PT", url: "https://www.neovolt.app" }],
   creator: "NeoVolt-PT",
   publisher: "NeoVolt-PT",
+  // Homepage canonical only: every other route sets its own (layout.tsx / generateMetadata),
+  // otherwise all pages would declare themselves duplicates of the homepage.
   alternates: {
-    canonical: "https://www.neovolt.app",
+    canonical: "/",
   },
+  // Google Search Console HTML-tag verification: set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   openGraph: {
     type: "website",
     locale: "pt_PT",
@@ -79,20 +85,26 @@ const jsonLdSchema = {
   "@graph": [
     {
       "@type": "WebSite",
+      "@id": "https://www.neovolt.app/#website",
       name: "EVRS | by NeoVolt-PT",
+      alternateName: "EVRS",
       url: "https://www.neovolt.app",
       description:
         "Worldwide Electric Vehicle real-world range, battery, and mechanical reliability tracker.",
-      potentialAction: {
-        "@type": "SearchAction",
-        target: "https://www.neovolt.app/results?brand={search_term_string}",
-        "query-input": "required name=search_term_string",
-      },
+      inLanguage: ["pt-PT", "en", "fr", "es", "de"],
+      publisher: { "@id": "https://www.neovolt.app/#organization" },
+      // SearchAction removed: Google retired the sitelinks search box in Nov 2024.
     },
     {
       "@type": "Organization",
+      "@id": "https://www.neovolt.app/#organization",
       name: "NeoVolt-PT",
       url: "https://www.neovolt.app",
+      founder: {
+        "@type": "Person",
+        name: "Filipe Fernandes",
+        url: "https://jfilipefernandes.com",
+      },
     },
   ],
 };

@@ -1,17 +1,18 @@
 import type { MetadataRoute } from "next";
 
+/**
+ * All crawlers (Googlebot, Bingbot, and AI search crawlers such as OAI-SearchBot / PerplexityBot)
+ * may index public pages. Only API routes and personalised removal-request links are excluded.
+ */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://www.neovolt.app";
-
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/results", "/compare", "/about", "/contact"],
-        disallow: ["/api/"],
+        allow: "/",
+        disallow: ["/api/", "/contact?ref="],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
+    sitemap: "https://www.neovolt.app/sitemap.xml",
   };
 }

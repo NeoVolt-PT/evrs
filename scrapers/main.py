@@ -22,7 +22,7 @@ from agents_config import (
     deduplicate_database_vehicles,
 )
 from provider_blocklist import BlocklistRefresher, mentions_blocked_provider, purge_blocked_reports
-from sources import NEWS_TEXT_LIMIT, _record_source, clean_text, describe_source, fetch_feed, fetch_forums
+from sources import NEWS_TEXT_LIMIT, _record_source, describe_source, fetch_feed, fetch_forums, is_excluded_source
 
 # Load environment variables
 load_dotenv()
@@ -46,28 +46,7 @@ if SUPABASE_URL and SUPABASE_KEY:
 else:
     supabase = None
 
-# Reddit communities: original public-RSS collection (unchanged behaviour).
-REDDIT_FEEDS = [
-    # Reddit EV Owner Communities (Public RSS)
-    "https://www.reddit.com/r/electricvehicles/new/.rss?limit=100",
-    "https://www.reddit.com/r/evs/new/.rss?limit=50",
-    "https://www.reddit.com/r/TeslaMotors/new/.rss?limit=50",
-    "https://www.reddit.com/r/TeslaLounge/new/.rss?limit=50",
-    "https://www.reddit.com/r/MachE/new/.rss?limit=50",
-    "https://www.reddit.com/r/Ioniq5/new/.rss?limit=50",
-    "https://www.reddit.com/r/Rivian/new/.rss?limit=50",
-    "https://www.reddit.com/r/VWiD4Owners/new/.rss?limit=50",
-    "https://www.reddit.com/r/BoltEV/new/.rss?limit=40",
-    "https://www.reddit.com/r/Polestar/new/.rss?limit=40",
-    "https://www.reddit.com/r/KiaEV6/new/.rss?limit=40",
-    "https://www.reddit.com/r/KiaEV9/new/.rss?limit=40",
-    "https://www.reddit.com/r/Lucid/new/.rss?limit=40",
-    "https://www.reddit.com/r/BYD/new/.rss?limit=40",
-    "https://www.reddit.com/r/EuroEV/new/.rss?limit=40",
-    "https://www.reddit.com/r/BMWiX/new/.rss?limit=40",
-    "https://www.reddit.com/r/EquinoxEV/new/.rss?limit=40",
-]
-
+# Reddit is intentionally NOT collected: commercial reuse of Reddit content requires a Reddit licence.
 # (name, url, source_type). Owner forums live in sources.py.
 NEWS_FEEDS = [
     ("InsideEVs News", "https://insideevs.com/rss/news/all/", "news"),
@@ -90,35 +69,6 @@ def is_http_url(value: str) -> bool:
     except ValueError:
         return False
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
-
-
-REDDIT_HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EVRS_Bot/1.0"}
-MAX_REDDIT_REPLIES = 10
-REPLY_TEXT_LIMIT = 400
-
-
-def fetch_reddit_replies(post_link: str) -> list[str]:
-    """Replies to a Reddit post via its public comments RSS (post URL + '.rss'). Returns plain-text replies."""
-    rss_url = post_link.split("?")[0].rstrip("/") + "/.rss"
-    try:
-        feed = feedparser.parse(rss_url, request_headers=REDDIT_HEADERS)
-    except Exception as e:
-        print(f"    Warning fetching replies for {post_link}: {e}")
-        return []
-    post_key = post_link.split("?")[0].rstrip("/")
-    replies = []
-    for entry in feed.entries:
-        if (getattr(entry, "link", "") or "").split("?")[0].rstrip("/") == post_key:
-            continue  # the original post itself
-        contents = getattr(entry, "content", None) or []
-        body = contents[0].value if contents else (getattr(entry, "summary", "") or "")
-        text = clean_text(body, REPLY_TEXT_LIMIT)
-        if len(text) >= 25:  # skip one-word / emoji replies
-            replies.append(text)
-        if len(replies) >= MAX_REDDIT_REPLIES:
-            break
-    time.sleep(1.0)  # be polite to Reddit between comment-feed requests
-    return replies
 
 
 def fetch_nhtsa_complaints():
@@ -172,28 +122,9 @@ def fetch_rss_data(source_stats: dict):
     """Collects all sources. Forums first, so a per-run cap can never starve owner posts."""
     articles = []
 
-    # Agent 1A: owner forums + Reddit communities
+    # Agent 1A: owner forums
     articles.extend(fetch_forums(source_stats))
 
-    # Reddit communities (original public-RSS method)
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EVRS_Bot/1.0"}
-    for url in REDDIT_FEEDS:
-        print(f"[Agent 1 - Reviews/Community] Fetching RSS: {url}")
-        try:
-            feed = feedparser.parse(url, request_headers=headers)
-            for entry in feed.entries:
-                summary = getattr(entry, "summary", "") or getattr(entry, "description", "")
-                articles.append({
-                    "title": entry.title,
-                    "summary": summary[:1000],
-                    "link": entry.link,
-                    "published": getattr(entry, "published", datetime.now().isoformat()),
-                    "consulted_at": datetime.now(timezone.utc).isoformat(),
-                    "agent_role": "review",
-                    "source_type": "reddit",  # label for run statistics only
-                })
-        except Exception as e:
-            print(f"Warning parsing RSS {url}: {e}")
 
     # Agent 1B: EV news portals & YouTube review channels
     print("[Agent 1 - News & Video]")
@@ -696,7 +627,7 @@ def save_to_supabase(data, link, consulted_at=None):
         return False
     return False
 
-STAT_KEYS = ("fetched", "duplicate", "removed", "blocked", "prefiltered", "analyzed", "with_replies", "saved")
+STAT_KEYS = ("fetched", "duplicate", "removed", "blocked", "prefiltered", "analyzed", "saved")
 
 
 def _stats_rows(stage_stats: dict) -> list[tuple[str, dict]]:
@@ -828,6 +759,10 @@ def main():
             print(f"[{idx+1}/{len(articles)}] Skipped (invalid link): {link[:80]!r}")
             continue
 
+        if is_excluded_source(link):
+            bump(article, "removed")
+            print(f"[{idx+1}/{len(articles)}] Skipped (excluded source): {link}")
+            continue
         if link in removed_links:
             bump(article, "removed")
             print(f"[{idx+1}/{len(articles)}] Skipped (removed on author request): {link}")
@@ -866,13 +801,8 @@ def main():
         print(f"[{idx+1}/{len(articles)}] Analyzing [{article.get('source_name', '?')}]: {article['title'][:50]}...")
         bump(article, "analyzed")
 
-        replies = fetch_reddit_replies(link) if article.get("source_type") == "reddit" else []
-        if replies:
-            print(f"    + {len(replies)} replies considered")
-            bump(article, "with_replies")
-
         extracted_data = analyze_with_ai(
-            text_to_analyze, hint_country=hint_country, source_context=describe_source(article), replies=replies
+            text_to_analyze, hint_country=hint_country, source_context=describe_source(article)
         )
         
         if isinstance(extracted_data, dict) and 'error' not in extracted_data:
