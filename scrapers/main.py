@@ -55,6 +55,7 @@ NEWS_FEEDS = [
     ("CleanTechnica", "https://cleantechnica.com/category/clean-transport/feed/", "news"),
     ("electrive", "https://www.electrive.com/feed/", "news"),
     ("Green Car Reports", "https://www.greencarreports.com/rss/news", "news"),
+    ("UVE Portugal", "https://www.uve.pt/page/feed/", "news"),  # Portuguese EV users' association
     ("YouTube: Bjørn Nyland", "https://www.youtube.com/feeds/videos.xml?channel_id=UCG1QcV31eoSaX4rE8avQL4A", "video"),
     ("YouTube: Out of Spec Reviews", "https://www.youtube.com/feeds/videos.xml?channel_id=UCyUkxZe25fHq3A_bRwWMGfA", "video"),
     ("YouTube: State Of Charge", "https://www.youtube.com/feeds/videos.xml?channel_id=UCdX0BJ9riRNMMJ9O4R9bE6w", "video"),

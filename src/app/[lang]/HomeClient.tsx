@@ -1,118 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import SearchBar, { VehicleOption } from "@/components/SearchBar";
+import SearchBar from "@/components/SearchBar";
 import MonetizationCards from "@/components/MonetizationCards";
 import { useTranslation } from "react-i18next";
-import { supabase } from "@/lib/supabase";
-import {
-  getCanonicalVehicleKey,
-  isValidCarBrandAndModel,
-  normalizeVehicleIdentity,
-} from "@/lib/validBrands";
 import { trackEvent } from "@/lib/analytics";
 import Link from "next/link";
+import type { HomeStats } from "@/lib/homeData";
+import { incentivesPath, vehiclePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 
-interface RankedVehicle extends VehicleOption {
-  count: number;
-  createdAt?: string;
-}
-
-export default function Home() {
+/** Homepage UI. Statistics are computed on the server (lib/homeData) so they are in the HTML. */
+export default function Home({ stats }: { stats: HomeStats }) {
   const { t } = useTranslation();
-  const [brandCount, setBrandCount] = useState<number | null>(null);
-  const [modelCount, setModelCount] = useState<number | null>(null);
-  const [reportCount, setReportCount] = useState<number | null>(null);
-  const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
-  const [topVehicles, setTopVehicles] = useState<RankedVehicle[]>([]);
-  const [latestVehicles, setLatestVehicles] = useState<RankedVehicle[]>([]);
-
-  useEffect(() => {
-    async function fetchStats() {
-      try {
-        const [vehiclesRes, reportsRes] = await Promise.all([
-          supabase
-            .from("vehicles")
-            .select("id, brand, model, created_at")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("reports")
-            .select("vehicle_id, created_at", { count: "exact" })
-            .order("created_at", { ascending: false })
-            .limit(5000),
-        ]);
-
-        if (vehiclesRes.error) throw vehiclesRes.error;
-
-        const modelsData = vehiclesRes.data || [];
-        const reportsData = reportsRes.data || [];
-
-        if (!reportsRes.error) {
-          setReportCount(reportsRes.count ?? reportsData.length);
-        }
-
-        // Count reports per vehicle_id and track latest report timestamp
-        const countByVehicleId = new Map<string, number>();
-        const latestReportByVehicleId = new Map<string, string>();
-        for (const r of reportsData as { vehicle_id: string; created_at?: string }[]) {
-          countByVehicleId.set(r.vehicle_id, (countByVehicleId.get(r.vehicle_id) || 0) + 1);
-          if (r.created_at && !latestReportByVehicleId.has(r.vehicle_id)) {
-            latestReportByVehicleId.set(r.vehicle_id, r.created_at);
-          }
-        }
-
-        if (modelsData.length > 0) {
-          const aggregatedMap = new Map<string, RankedVehicle>();
-          const validBrandsSet = new Set<string>();
-
-          for (const v of modelsData as { id: string; brand: string; model: string; created_at?: string }[]) {
-            if (!isValidCarBrandAndModel(v.brand, v.model)) continue;
-
-            const canonical = normalizeVehicleIdentity(v.brand, v.model);
-            validBrandsSet.add(canonical.brand);
-            const key = getCanonicalVehicleKey(canonical.brand, canonical.model);
-            const vCount = countByVehicleId.get(v.id) || 0;
-            const vLatest = latestReportByVehicleId.get(v.id) || v.created_at || "";
-
-            const existing = aggregatedMap.get(key);
-            if (!existing) {
-              aggregatedMap.set(key, {
-                brand: canonical.brand,
-                model: canonical.model,
-                count: vCount,
-                createdAt: vLatest,
-              });
-            } else {
-              existing.count += vCount;
-              if (vLatest > (existing.createdAt || "")) {
-                existing.createdAt = vLatest;
-              }
-            }
-          }
-
-          const specificVehicles = Array.from(aggregatedMap.values());
-          setBrandCount(validBrandsSet.size);
-          setModelCount(specificVehicles.length);
-
-          // Sort by count descending for SearchBar autocomplete and Top Vehicles section
-          const sortedByCount = [...specificVehicles].sort(
-            (a, b) => b.count - a.count || a.brand.localeCompare(b.brand)
-          );
-          setVehicles(sortedByCount);
-          setTopVehicles(sortedByCount.filter((v) => v.count > 0).slice(0, 16));
-
-          // Sort by newest timestamp descending for Latest Brands & Models section
-          const sortedByLatest = [...specificVehicles].sort((a, b) =>
-            (b.createdAt || "").localeCompare(a.createdAt || "")
-          );
-          setLatestVehicles(sortedByLatest.slice(0, 16));
-        }
-      } catch (err) {
-        console.error("Error fetching stats:", err);
-      }
-    }
-    fetchStats();
-  }, []);
+  const lang = useLocale();
+  const { brandCount, modelCount, reportCount, vehicles, topVehicles, latestVehicles } = stats;
 
   return (
     <main className="flex flex-col items-center justify-center px-6 py-10 bg-transparent text-foreground mt-6 mb-20">
@@ -171,7 +72,7 @@ export default function Home() {
         {/* Quick CTA to EV Incentives, Discounts & Political Measures by Country */}
         <div className="pt-2 flex justify-center">
           <Link
-            href="/results?brand=Incentives"
+            href={incentivesPath(lang)}
             onClick={() =>
               trackEvent("search_vehicle", {
                 brand: "Incentives",
@@ -193,17 +94,14 @@ export default function Home() {
               </h2>
               <div className="flex flex-wrap justify-center gap-2">
                 {topVehicles.map((v) => {
-                  const params = new URLSearchParams({ brand: v.brand });
                   const hasSpecificModel =
                     v.model && v.model !== "General" && v.model !== "Unknown" && v.model !== "Multiple";
-                  if (hasSpecificModel) {
-                    params.set("model", v.model);
-                  }
+                  const href = vehiclePath(lang, v.brand, hasSpecificModel ? v.model : null);
                   const displayModel = hasSpecificModel ? ` ${v.model}` : "";
                   return (
                     <Link
                       key={`top-${v.brand}-${v.model}`}
-                      href={`/results?${params.toString()}`}
+                      href={href}
                       onClick={() =>
                         trackEvent("search_vehicle", {
                           brand: v.brand,
@@ -233,17 +131,14 @@ export default function Home() {
                 </h2>
                 <div className="flex flex-wrap justify-center gap-2">
                   {latestVehicles.map((v) => {
-                    const params = new URLSearchParams({ brand: v.brand });
                     const hasSpecificModel =
                       v.model && v.model !== "General" && v.model !== "Unknown" && v.model !== "Multiple";
-                    if (hasSpecificModel) {
-                      params.set("model", v.model);
-                    }
+                    const href = vehiclePath(lang, v.brand, hasSpecificModel ? v.model : null);
                     const displayModel = hasSpecificModel ? ` ${v.model}` : "";
                     return (
                       <Link
                         key={`latest-${v.brand}-${v.model}`}
-                        href={`/results?${params.toString()}`}
+                        href={href}
                         onClick={() =>
                           trackEvent("search_vehicle", {
                             brand: v.brand,

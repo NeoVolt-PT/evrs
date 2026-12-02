@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { localizePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import Disclaimer from "@/components/Disclaimer";
 
 export default function AboutPage() {
   const { t } = useTranslation();
+  const lang = useLocale();
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-10 mt-6 mb-16 space-y-10">
@@ -20,7 +23,7 @@ export default function AboutPage() {
           </h1>
         </div>
         <Link
-          href="/"
+          href={localizePath(lang, "/")}
           className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm"
         >
           {t("new_search")}
@@ -64,7 +67,7 @@ export default function AboutPage() {
               <span>↗</span>
             </a>
             <Link
-              href="/contact"
+              href={localizePath(lang, "/contact")}
               className="py-2.5 px-5 rounded-xl bg-card hover:bg-border text-white border border-border font-semibold text-xs flex items-center gap-2 transition"
             >
               <span>✉️ {t("nav_contact")}</span>

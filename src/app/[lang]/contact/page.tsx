@@ -2,6 +2,8 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { localizePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
@@ -19,6 +21,7 @@ export default function ContactPage() {
 
 function ContactForm() {
   const { t } = useTranslation();
+  const lang = useLocale();
   const searchParams = useSearchParams();
   // "?ref=<publication id>" comes from a report's "Request removal" link.
   const ref = searchParams.get("ref") || "";
@@ -73,7 +76,7 @@ function ContactForm() {
           </span>
           <h1 className="text-3xl font-bold text-white">{t("contact_title")}</h1>
         </div>
-        <Link href="/" className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
+        <Link href={localizePath(lang, "/")} className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
           {t("new_search")}
         </Link>
       </div>

@@ -2,7 +2,7 @@
 
 import i18n from "i18next";
 import { initReactI18next, I18nextProvider } from "react-i18next";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { frTranslation } from "@/lib/locales/fr";
 import { esTranslation } from "@/lib/locales/es";
 import { deTranslation } from "@/lib/locales/de";
@@ -296,14 +296,17 @@ if (!i18n.isInitialized) {
     .use(initReactI18next)
     .init({
       resources,
-      lng: "pt",
+      lng: "en",
       fallbackLng: "en",
+      initAsync: false, // resources are bundled: initialise synchronously (SSR renders translated text)
       interpolation: { escapeValue: false }
     });
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
-  const [, setLang] = useState<string>(i18n.language || "pt");
+export function Providers({ children, lang }: { children: React.ReactNode; lang: string }) {
+  // Language comes from the URL (/pt, /en, ...). One i18next clone per language: server renders for
+  // different visitors never share a mutable language, and switching language is a navigation.
+  const i18nInstance = useMemo(() => i18n.cloneInstance({ lng: lang }), [lang]);
   const [unit, setUnit] = useState<DistanceUnit>(() => {
     if (typeof window !== "undefined") {
       const saved = window.localStorage.getItem("evrs_unit");
@@ -311,31 +314,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
     }
     return "km";
   });
-
-  useEffect(() => {
-    const handleLanguageChanged = (lng: string) => {
-      window.localStorage.setItem("evrs_lang", lng);
-      document.documentElement.lang = lng;
-      setLang(lng);
-    };
-
-    i18n.on("languageChanged", handleLanguageChanged);
-
-    const savedLang = window.localStorage.getItem("evrs_lang");
-    if (
-      savedLang &&
-      ["en", "pt", "fr", "es", "de"].includes(savedLang) &&
-      i18n.language !== savedLang
-    ) {
-      i18n.changeLanguage(savedLang);
-    } else {
-      document.documentElement.lang = i18n.language || "pt";
-    }
-
-    return () => {
-      i18n.off("languageChanged", handleLanguageChanged);
-    };
-  }, []);
 
   const toggleUnit = () => {
     setUnit((prev) => {
@@ -355,7 +333,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <I18nextProvider i18n={i18n}>
+    <I18nextProvider i18n={i18nInstance}>
       <UnitContext.Provider
         value={{
           unit,
@@ -368,6 +346,3 @@ export function Providers({ children }: { children: React.ReactNode }) {
     </I18nextProvider>
   );
 }
-
-
-

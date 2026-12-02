@@ -2,12 +2,15 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
+import { localizePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 import { trackEvent } from "@/lib/analytics";
 import { openConsentBanner } from "@/lib/consent";
 import Disclaimer from "@/components/Disclaimer";
 
 export default function Footer() {
   const { t, i18n } = useTranslation();
+  const lang = useLocale();
 
   const amazonDomain = i18n.language === "pt" ? "https://www.amazon.es" : "https://www.amazon.com";
   const amazonTag = process.env.NEXT_PUBLIC_AMAZON_TAG || "neovoltpt-21";
@@ -32,10 +35,10 @@ export default function Footer() {
             </a>
           </p>
           <div className="flex items-center gap-4 text-xs">
-            <Link href="/about" className="text-gray-300 hover:text-primary underline">
+            <Link href={localizePath(lang, "/about")} className="text-gray-300 hover:text-primary underline">
               {t("nav_about")}
             </Link>
-            <Link href="/contact" className="text-gray-300 hover:text-primary underline">
+            <Link href={localizePath(lang, "/contact")} className="text-gray-300 hover:text-primary underline">
               {t("nav_contact")}
             </Link>
             <button

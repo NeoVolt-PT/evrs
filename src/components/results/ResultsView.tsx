@@ -1,29 +1,20 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState, Suspense } from "react";
-import { supabase } from "@/lib/supabase";
+import { useEffect, useState } from "react";
+import type { ReportItem, ResultsData } from "@/lib/reportsData";
 import { useTranslation } from "react-i18next";
 import { useUnit } from "@/components/Providers";
 import RaceGauge from "@/components/RaceGauge";
 import IncentivesGauge, { CountryMeasureStat } from "@/components/IncentivesGauge";
 import CountryInvestmentChart from "@/components/CountryInvestmentChart";
 import MonetizationCards from "@/components/MonetizationCards";
-import {
-  CURATED_INCENTIVES,
-  detectCountryFromReport,
-  isIncentiveText,
-  isMeasureActive,
-  localizeCountryName,
-} from "@/lib/defaultIncentives";
-import {
-  normalizeVehicleIdentity,
-} from "@/lib/validBrands";
+import { isMeasureActive, localizeCountryName } from "@/lib/defaultIncentives";
 import { convertUnitsInText } from "@/lib/unitConverter";
 import { trackEvent } from "@/lib/analytics";
 import { safeHttpUrl } from "@/lib/html";
-import { filterBlockedReports, loadBlockedProviderTerms } from "@/lib/providerBlocklist";
 import Disclaimer from "@/components/Disclaimer";
+import { localizePath } from "@/lib/i18nRoutes";
+import { useLocale } from "@/lib/useLocale";
 import Link from "next/link";
 
 /** Formats an ISO date/time in the UI language; returns "" for missing/invalid values. */
@@ -47,30 +38,6 @@ function linkLabel(url: string): string {
 
 const clientTranslationCache = new Map<string, string>();
 
-interface ReportItem {
-  id: string;
-  vehicle_id: string;
-  type: string;
-  description: string;
-  description_pt?: string;
-  description_en?: string;
-  source_link?: string | null;
-  report_date: string;
-  /** When the scraper fetched the source (falls back to report_date for older rows). */
-  consulted_at?: string | null;
-  /** When the row was inserted into the database. */
-  created_at?: string | null;
-  language_original?: string;
-  contradictory_info?: boolean;
-  estimated_range_km?: number | null;
-  vehicle_brand?: string;
-  vehicle_model?: string;
-  model_pt?: string;
-  model_en?: string;
-  country?: string;
-  isActive?: boolean;
-  validPeriod?: string;
-}
 
 const EV_KEYWORD_REGEX =
   /(\*\*[^*]+\*\*|(?:€|\$|£)\s*\d+(?:[.,]\d+)?(?:\s*(?:mil|k|billion|million|B|M))?|\b\d+(?:[.,]\d+)?\s*(?:km\/h|km|miles|mi|kWh|kW|mph|%|°C|°F|V|A|Wh\/km|mi\/kWh|years|anos|ans|años|Jahre|months|meses|mois|Monate|NOK|RMB)\b|\b(?:real[- ]world range|range|autonomia|autonomía|autonomie|Reichweite|battery|bateria|batería|batterie|batteries|Batterie|fast[- ]charging|supercharger|charging|carregamento|carga|recharge|Laden|Schnellladen|degradation|degradação|degradación|dégradation|WLTP|EPA|LFP|NMC|BMS|ICCU|12V|heat pump|bomba de calor|pompe à chaleur|Wärmepumpe|recall|rappel|Rückruf|software|logiciel|OTA|inverter|inversor|onduleur|Wechselrichter|motor|moteur|Motor|suspension|suspensão|suspensión|Fahrwerk|brakes|travões|frenos|freins|Bremsen|efficiency|eficiência|eficiencia|efficacité|Effizienz|consumption|consumo|consommation|Verbrauch|winter|inverno|invierno|hiver|Winter|highway|autoestrada|autopista|autoroute|Autobahn|AWD|RWD|FWD|NACS|CCS|Type 2|regenerative braking|regeneração|state of health|SoH|thermal|warranty|garantia|garantía|garantie|Garantie|reliability|fiabilidade|fiabilidad|fiabilité|Zuverlässigkeit|Fundo Ambiental|ISV|IUC|IVA|VAT|tax credit|subsidy|subsidies|incentive|incentives|rebate|rebates|discount|discounts|apoio|incentivo|desconto|isenção|Plan MOVES|Bonus Écologique|Leasing Social|Förderung|Kaufprämie|ayuda|subvención)\b)/gi;
@@ -244,8 +211,7 @@ const DATE_LOCALES: Record<string, string> = {
 function ReportCard({ report }: { report: ReportItem }) {
   const { t, i18n } = useTranslation();
   const { formatRangeKm } = useUnit();
-  const rawLang = (i18n.language || "pt").slice(0, 2).toLowerCase();
-  const lang = ["pt", "en", "fr", "es", "de"].includes(rawLang) ? rawLang : "pt";
+  const lang = useLocale();
 
   const hasStaticTranslation =
     (lang === "pt" && Boolean(report.description_pt)) ||
@@ -322,7 +288,7 @@ function ReportCard({ report }: { report: ReportItem }) {
   const addedLabel = formatDateTime(report.created_at, dateLocale);
   // Curated static entries are not database publications and cannot be removed via request.
   const isDbPublication = Boolean(report.created_at);
-  const removalHref = `/contact?${new URLSearchParams({ ref: report.id }).toString()}`;
+  const removalHref = `${localizePath(lang, "/contact")}?${new URLSearchParams({ ref: report.id }).toString()}`;
 
   const getTypeLabel = (type: string) => {
     if (type === "Real Range") return t("type_real_range");
@@ -472,24 +438,38 @@ function ReportCard({ report }: { report: ReportItem }) {
   );
 }
 
-function ResultsContent() {
-  const searchParams = useSearchParams();
-  const brand = searchParams.get("brand");
-  const model = searchParams.get("model");
+interface ResultsProps {
+  brand: string;
+  model: string;
+  /** Loaded on the server (lib/reportsData) so the report text is in the initial HTML. */
+  initial: ResultsData;
+}
+
+function ResultsContent({ brand, model, initial }: ResultsProps) {
   const { t, i18n } = useTranslation();
+  const lang = useLocale();
   const { formatRangeKm } = useUnit();
 
-  const [reports, setReports] = useState<ReportItem[]>([]);
-  const [averageRangeKm, setAverageRangeKm] = useState<number | null>(null);
-  const [selectedType, setSelectedType] = useState<string>("All");
-  const [selectedCountry, setSelectedCountry] = useState<string>("All");
+  const isGlobalIncentivesMode = (brand || "").toLowerCase() === "incentives";
+  const reports = initial.reports;
+  const averageRangeKm = initial.averageRangeKm;
+  const fallbackActive = initial.fallbackActive;
+  const error = initial.error;
+  const loading = false;
+  const [selectedType, setSelectedType] = useState<string>(isGlobalIncentivesMode ? "Incentives" : "All");
+  const [selectedCountry, setSelectedCountry] = useState<string>(model && isGlobalIncentivesMode ? model : "All");
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [keywordFilter, setKeywordFilter] = useState<string>("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [fallbackActive, setFallbackActive] = useState(false);
 
-  const isGlobalIncentivesMode = (brand || "").toLowerCase() === "incentives";
+  useEffect(() => {
+    // Server-side failures are reported once from the browser (same channel as before).
+    if (!error) return;
+    fetch("/api/report-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ errorMessage: error, context: "ResultsPage Supabase Query" }),
+    }).catch((err) => console.warn("[results] error report failed:", err));
+  }, [error]);
 
   useEffect(() => {
     const vehicleTitle = isGlobalIncentivesMode
@@ -500,189 +480,6 @@ function ResultsContent() {
     }
   }, [brand, model, isGlobalIncentivesMode, t]);
 
-  useEffect(() => {
-    async function fetchReports() {
-      if (!brand) {
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setFallbackActive(false);
-      setAverageRangeKm(null);
-      setSelectedType(isGlobalIncentivesMode ? "Incentives" : "All");
-      setSelectedCountry(model && isGlobalIncentivesMode ? model : "All");
-
-      // Partner/competitor blocklist (seed + scraper-discovered), loaded in parallel with the queries.
-      const blocklistPromise = loadBlockedProviderTerms();
-
-      try {
-        if (isGlobalIncentivesMode) {
-          // Fetch all vehicles & reports to extract policy/discount/incentive measures across countries
-          const [vRes, rRes, blockRegex] = await Promise.all([
-            supabase.from("vehicles").select("id, brand, model"),
-            supabase.from("reports").select("*").order("created_at", { ascending: false }).limit(300),
-            blocklistPromise,
-          ]);
-
-          const vMap = new Map(
-            ((vRes.data || []) as { id: string; brand: string; model: string }[]).map((v) => [v.id, v])
-          );
-
-          const dbIncentives: ReportItem[] = [];
-          for (const r of (rRes.data || []) as ReportItem[]) {
-            const v = vMap.get(r.vehicle_id);
-            const combinedText = `${v?.brand || ""} ${v?.model || ""} ${r.description || ""}`;
-            if (r.type === "Incentives" || v?.brand === "Incentives" || isIncentiveText(combinedText)) {
-              const detectedCountry = detectCountryFromReport(combinedText, v?.model);
-              dbIncentives.push({
-                ...r,
-                type: "Incentives",
-                vehicle_brand: v?.brand === "Incentives" ? detectedCountry : v?.brand,
-                vehicle_model: v?.brand === "Incentives" ? "" : v?.model,
-                country: detectedCountry,
-              });
-            }
-          }
-
-          const mergedIncentives = [...CURATED_INCENTIVES, ...filterBlockedReports(dbIncentives, blockRegex)];
-          setReports(mergedIncentives);
-          return;
-        }
-
-        const targetCanonical = normalizeVehicleIdentity(brand, model || "");
-        const targetBrandAlnum = targetCanonical.brand.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const targetModelAlnum = (targetCanonical.model || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-        // Fetch all vehicles matching the brand (case-insensitive) and unify model variations
-        // like ("Nissan", "Leaf") + ("Nissan", "LEAF") or ("Volkswagen", "ID.4") + ("Volkswagen", "id4")
-        const { data: allBrandVehicles, error: vehicleError } = await supabase
-          .from("vehicles")
-          .select("id, brand, model")
-          .ilike("brand", `%${brand.trim()}%`);
-
-        if (vehicleError) throw vehicleError;
-
-        const sameBrandList = (allBrandVehicles || []).filter((v) => {
-          const vNorm = normalizeVehicleIdentity(v.brand, v.model);
-          return vNorm.brand.toLowerCase().replace(/[^a-z0-9]/g, "") === targetBrandAlnum;
-        });
-
-        let matchedVehicles: { id: string; brand: string; model: string }[] = [];
-
-        if (model && model.trim() !== "") {
-          matchedVehicles = sameBrandList.filter((v) => {
-            const vNorm = normalizeVehicleIdentity(v.brand, v.model);
-            const vModelAlnum = vNorm.model.toLowerCase().replace(/[^a-z0-9]/g, "");
-            return (
-              vModelAlnum === targetModelAlnum ||
-              vModelAlnum.includes(targetModelAlnum) ||
-              targetModelAlnum.includes(vModelAlnum)
-            );
-          });
-
-          if (matchedVehicles.length === 0) {
-            if (sameBrandList.length > 0) {
-              setFallbackActive(true);
-              matchedVehicles = sameBrandList;
-            } else {
-              setReports([]);
-              return;
-            }
-          }
-        } else {
-          if (sameBrandList.length > 0) {
-            matchedVehicles = sameBrandList;
-          } else {
-            setReports([]);
-            return;
-          }
-        }
-
-        const vehicleIds = matchedVehicles.map((v) => v.id);
-        const vehicleMap = new Map(
-          matchedVehicles.map((v) => {
-            const norm = normalizeVehicleIdentity(v.brand, v.model);
-            return [v.id, { id: v.id, brand: norm.brand, model: norm.model }];
-          })
-        );
-
-        const { data: reportsData, error: reportsError } = await supabase
-          .from("reports")
-          .select("*")
-          .in("vehicle_id", vehicleIds)
-          .order("created_at", { ascending: false });
-
-        if (reportsError) throw reportsError;
-
-        const blockRegex = await blocklistPromise;
-        const visibleReports = filterBlockedReports((reportsData || []) as ReportItem[], blockRegex);
-        const enrichedReports: ReportItem[] = visibleReports.map((r: ReportItem) => {
-          const vehicle = vehicleMap.get(r.vehicle_id);
-          const isInc = r.type === "Incentives" || isIncentiveText(r.description || "");
-          const country = isInc
-            ? detectCountryFromReport(r.description || "", vehicle?.model)
-            : undefined;
-          return {
-            ...r,
-            type: isInc ? "Incentives" : r.type,
-            vehicle_brand: vehicle?.brand,
-            vehicle_model: vehicle?.model,
-            country,
-          };
-        });
-
-        setReports(enrichedReports);
-
-        const { data: statsData } = await supabase
-          .from("stats")
-          .select("average_range_km")
-          .in("vehicle_id", vehicleIds);
-
-        const statRanges = (statsData || [])
-          .map((s: { average_range_km: number | null }) =>
-            s.average_range_km !== null ? Number(s.average_range_km) : null
-          )
-          .filter((val): val is number => val !== null && !Number.isNaN(val) && val > 0);
-
-        if (statRanges.length > 0) {
-          setAverageRangeKm(statRanges.reduce((acc, v) => acc + v, 0) / statRanges.length);
-        } else {
-          const reportRanges = enrichedReports
-            .map((r) => (typeof r.estimated_range_km === "number" ? r.estimated_range_km : null))
-            .filter((val): val is number => val !== null && val > 0);
-          if (reportRanges.length > 0) {
-            setAverageRangeKm(reportRanges.reduce((acc, v) => acc + v, 0) / reportRanges.length);
-          }
-        }
-      } catch (err: unknown) {
-        console.error(err);
-        let errorMsg = "Failed to fetch reports";
-        if (err instanceof Error) {
-          errorMsg = err.message;
-        } else if (typeof err === "object" && err !== null) {
-          const errObj = err as { message?: string; details?: string };
-          errorMsg = errObj.message || errObj.details || JSON.stringify(err);
-        }
-        
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
-        if (supabaseUrl === "https://placeholder.supabase.co") {
-          errorMsg += " | __SUPABASE_ENV_ERROR__";
-        }
-        
-        setError(errorMsg);
-        fetch("/api/report-error", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ errorMessage: errorMsg, context: "ResultsPage Supabase Query" }),
-        }).catch(() => {});
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchReports();
-  }, [brand, model, isGlobalIncentivesMode]);
 
   const getCategoryLabel = (type: string) => {
     if (type === "Real Range") return t("type_real_range");
@@ -800,7 +597,7 @@ function ResultsContent() {
             )}
           </div>
         </div>
-        <Link href="/" className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
+        <Link href={localizePath(lang, "/")} className="px-4 py-2 border border-border rounded-lg bg-card hover:bg-border transition text-sm">
           {t("new_search")}
         </Link>
       </div>
@@ -997,19 +794,10 @@ function ResultsContent() {
   );
 }
 
-export default function ResultsPage() {
-  const { t } = useTranslation();
-
+export default function ResultsPage({ brand, model, initial }: ResultsProps) {
   return (
     <main className="max-w-4xl mx-auto p-8 mt-8 w-full">
-      <Suspense fallback={
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-500">{t("loading")}</p>
-        </div>
-      }>
-        <ResultsContent />
-      </Suspense>
+      <ResultsContent key={`${brand}|${model}`} brand={brand} model={model} initial={initial} />
     </main>
   );
 }
