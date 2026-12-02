@@ -60,10 +60,24 @@ interface FilterableReport {
   vehicle_model?: string | null;
 }
 
-/** Removes any publication whose text or source URL references a blocked provider. */
+/** Sources whose content is not published on the platform (Reddit: commercial reuse requires a Reddit licence). */
+const EXCLUDED_SOURCE_HOSTS = ["reddit.com", "redd.it"];
+
+export function isExcludedSource(link: string | null | undefined): boolean {
+  if (!link) return false;
+  try {
+    const host = new URL(link).hostname.toLowerCase();
+    return EXCLUDED_SOURCE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+/** Removes publications from excluded sources and any whose text or source URL references a blocked provider. */
 export function filterBlockedReports<T extends FilterableReport>(reports: T[], regex: RegExp | null): T[] {
-  if (!regex) return reports;
-  return reports.filter((r) => {
+  const allowed = reports.filter((r) => !isExcludedSource(r.source_link));
+  if (!regex) return allowed;
+  return allowed.filter((r) => {
     const haystack = [r.description, r.description_pt, r.description_en, r.source_link, r.vehicle_brand, r.vehicle_model]
       .filter(Boolean)
       .join(" \n ");

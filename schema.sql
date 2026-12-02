@@ -158,3 +158,34 @@ END;
 $$;
 -- Functions in "public" are callable by anyone via the API unless revoked: admin-only.
 REVOKE ALL ON FUNCTION public.remove_publication(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+
+-- Recalculate stats (total_reports, average range) for EVERY vehicle from the current reports.
+-- Usage (Supabase SQL Editor):  select public.recalculate_all_stats();
+CREATE OR REPLACE FUNCTION public.recalculate_all_stats()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+    v_rows INTEGER;
+BEGIN
+    INSERT INTO public.stats (vehicle_id, total_reports, average_range_km, average_range_miles, last_updated)
+    SELECT v.id,
+           count(r.id),
+           round(avg(r.estimated_range_km), 2),              -- avg() ignores NULL ranges
+           round(avg(r.estimated_range_km) * 0.621371, 2),
+           timezone('utc'::text, now())
+    FROM public.vehicles v
+    LEFT JOIN public.reports r ON r.vehicle_id = v.id
+    GROUP BY v.id
+    ON CONFLICT (vehicle_id) DO UPDATE SET
+        total_reports = EXCLUDED.total_reports,
+        average_range_km = EXCLUDED.average_range_km,
+        average_range_miles = EXCLUDED.average_range_miles,
+        last_updated = EXCLUDED.last_updated;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    RETURN v_rows;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.recalculate_all_stats() FROM PUBLIC, anon, authenticated;
