@@ -13,8 +13,11 @@ import { convertUnitsInText } from "@/lib/unitConverter";
 import { trackEvent } from "@/lib/analytics";
 import { safeHttpUrl } from "@/lib/html";
 import Disclaimer from "@/components/Disclaimer";
+import BackToTop from "@/components/BackToTop";
 import { localizePath } from "@/lib/i18nRoutes";
 import { useLocale } from "@/lib/useLocale";
+import { getCachedTranslation, translateText } from "@/lib/translateClient";
+import { CATEGORY_STYLES, categoryStyle } from "@/lib/reportCategories";
 import Link from "next/link";
 
 /** Formats an ISO date/time in the UI language; returns "" for missing/invalid values. */
@@ -36,7 +39,15 @@ function linkLabel(url: string): string {
   }
 }
 
-const clientTranslationCache = new Map<string, string>();
+/**
+ * Summaries are written in English by the scraper (language_original is the SOURCE article's language),
+ * so only English readers can skip translation, and only when the source was English too
+ * (older rows may hold a summary in the source language).
+ */
+function needsTranslation(lang: string, languageOriginal: string | null | undefined): boolean {
+  const orig = (languageOriginal || "EN").slice(0, 2).toLowerCase();
+  return !(lang === "en" && orig === "en");
+}
 
 
 const EV_KEYWORD_REGEX =
@@ -100,7 +111,7 @@ function getExpandedContextText(
       return `Análisis complementario para ${vehicleName}: Este informe evalúa la **autonomía** real y la **eficiencia** energética en conducción práctica${formattedRange ? ` (estimación registrada de **${formattedRange}**)` : ""}. Frente a los ciclos **WLTP** y **EPA**, la velocidad en **autopista** y la gestión térmica de la **batería** influyen directamente en el **consumo**.`;
     if (shortLang === "de")
       return `Ergänzende Analyse für ${vehicleName}: Dieser Bericht bewertet die reale **Reichweite** und **Effizienz** unter Praxisbedingungen${formattedRange ? ` (erfasster Wert von **${formattedRange}**)` : ""}. Im Vergleich zu **WLTP** und **EPA** beeinflussen **Autobahn**-Geschwindigkeit und das Thermomanagement der **Batterie** direkt den **Verbrauch**.`;
-    return `Additional telemetry context for ${vehicleName}: This report evaluates **real-world range** and energy **efficiency** under practical driving conditions${formattedRange ? ` (recorded estimate of **${formattedRange}**)` : ""}. Compared to official **WLTP** and **EPA** ratings, **highway** speeds, cabin heating, and **battery** thermal management directly impact net **consumption**.`;
+    return `Additional context for ${vehicleName}: This report evaluates **real-world range** and energy **efficiency** under practical driving conditions${formattedRange ? ` (recorded estimate of **${formattedRange}**)` : ""}. Compared to official **WLTP** and **EPA** ratings, **highway** speeds, cabin heating, and **battery** thermal management directly impact net **consumption**.`;
   }
 
   if (report.type === "Battery") {
@@ -112,7 +123,7 @@ function getExpandedContextText(
       return `Análisis complementario para ${vehicleName}: Este aviso se centra en el sistema de **batería** de alta tensión, la curva de **carga** rápida, la gestión **BMS** o el sistema auxiliar de **12V**. Se recomienda supervisar el estado de salud (**SoH**) y las actualizaciones **OTA**.`;
     if (shortLang === "de")
       return `Ergänzende Analyse für ${vehicleName}: Dieser Bericht betrifft die Hochvolt-**Batterie**, das **Schnellladen**, das **BMS** oder das **12V**-Bordnetz. Es wird empfohlen, den Gesundheitszustand (**SoH**), **OTA**-**Software**-Updates und eventuelle **Rückruf**-Aktionen zu prüfen.`;
-    return `Additional telemetry context for ${vehicleName}: This report highlights high-voltage **battery** behavior, **fast-charging** stability, **BMS** management, or **12V** auxiliary system performance. Owners and buyers should verify State of Health (**SoH**) diagnostics, **OTA** **software** updates, and any applicable **recall** bulletins.`;
+    return `Additional context for ${vehicleName}: This report highlights high-voltage **battery** behavior, **fast-charging** stability, **BMS** management, or **12V** auxiliary system performance. Owners and buyers should verify State of Health (**SoH**) diagnostics, **OTA** **software** updates, and any applicable **recall** bulletins.`;
   }
 
   if (report.type === "Mechanical") {
@@ -124,8 +135,23 @@ function getExpandedContextText(
       return `Análisis complementario para ${vehicleName}: Este registro documenta componentes de **fiabilidad** mecánica, como el **motor** eléctrico, **inversor**, **suspensión** o **frenos**. Se recomienda una revisión preventiva durante la **garantía**.`;
     if (shortLang === "de")
       return `Ergänzende Analyse für ${vehicleName}: Dieser Eintrag dokumentiert die mechanische **Zuverlässigkeit** wie Elektro-**Motor**, **Wechselrichter**, **Fahrwerk** oder **Bremsen**. Eine rechtzeitige Prüfung innerhalb der **Garantie** wird empfohlen.`;
-    return `Additional telemetry context for ${vehicleName}: This entry documents physical **reliability** and hardware components such as the drive **motor**, **inverter**, **suspension**, steering, or **brakes**. Proactive inspection under factory **warranty** is recommended to prevent long-term wear issues.`;
+    return `Additional context for ${vehicleName}: This entry documents physical **reliability** and hardware components such as the drive **motor**, **inverter**, **suspension**, steering, or **brakes**. Proactive inspection under factory **warranty** is recommended to prevent long-term wear issues.`;
   }
+
+  if (report.type === "Electronics") {
+    if (shortLang === "pt")
+      return `Análise complementar para ${vehicleName}: Este registo incide sobre a **eletrónica** do veículo: **software**, sistema de **infoentretenimento**, sensores e assistência à condução (**ADAS**), sistema **12V** ou módulos de carregamento (**OBC** / **ICCU**). Recomenda-se verificar atualizações **OTA** e eventuais campanhas de **recall**.`;
+    if (shortLang === "fr")
+      return `Analyse complémentaire pour ${vehicleName} : Ce rapport concerne l'**électronique** du véhicule : **logiciel**, **infodivertissement**, capteurs et aides à la conduite (**ADAS**), circuit **12V** ou modules de recharge (**OBC** / **ICCU**). Vérifiez les mises à jour **OTA** et les campagnes de **rappel**.`;
+    if (shortLang === "es")
+      return `Análisis complementario para ${vehicleName}: Este informe trata la **electrónica** del vehículo: **software**, **infoentretenimiento**, sensores y asistencias (**ADAS**), sistema de **12V** o módulos de carga (**OBC** / **ICCU**). Se recomienda revisar las actualizaciones **OTA** y posibles campañas de **recall**.`;
+    if (shortLang === "de")
+      return `Ergänzende Analyse für ${vehicleName}: Dieser Bericht betrifft die **Elektronik** des Fahrzeugs: **Software**, **Infotainment**, Sensoren und Assistenzsysteme (**ADAS**), das **12V**-Bordnetz oder Lademodule (**OBC** / **ICCU**). Prüfen Sie **OTA**-Updates und eventuelle **Rückruf**-Aktionen.`;
+    return `Additional context for ${vehicleName}: This report concerns the vehicle's **electronics**: **software**, **infotainment**, sensors and driver assistance (**ADAS**), the **12V** system, or charging modules (**OBC** / **ICCU**). Owners should check for **OTA** updates and any applicable **recall** bulletins.`;
+  }
+
+  // Neutral content: no generic commentary (it would suggest a verdict the source does not give).
+  if (report.type === "Informational") return null;
 
   if (report.type === "Incentives") {
     const countryLabel = localizeCountryName(
@@ -151,7 +177,7 @@ function getExpandedContextText(
     return `Análisis complementario para ${vehicleName}: Este informe destaca positivamente la **fiabilidad**, la **eficiencia** eléctrica y el **software** del vehículo en el Índice EVRS.`;
   if (shortLang === "de")
     return `Ergänzende Analyse für ${vehicleName}: Dieser Bericht hebt die **Zuverlässigkeit**, die elektrische **Effizienz** und die **Software**-Integration des Fahrzeugs im EVRS-Index positiv hervor.`;
-  return `Additional telemetry context for ${vehicleName}: This report highlights positive owner satisfaction, driving dynamics, electrical **efficiency**, and **software** integration, contributing favorably to the vehicle's overall **reliability** score in the EVRS Index.`;
+  return `Additional context for ${vehicleName}: This report highlights positive owner satisfaction, driving dynamics, electrical **efficiency**, and **software** integration, contributing favorably to the vehicle's overall **reliability** score in the EVRS Index.`;
 }
 
 const STATUS_LABELS: Record<
@@ -224,49 +250,24 @@ function ReportCard({ report }: { report: ReportItem }) {
       ? report.description_en
       : report.description || "";
 
-  const cacheKey = `${lang}:${report.id}`;
+  const sourceText = report.description || "";
+  const wantsTranslation =
+    !hasStaticTranslation && Boolean(sourceText) && needsTranslation(lang, report.language_original);
   const [, setTranslationTick] = useState(0);
 
   useEffect(() => {
-    if (hasStaticTranslation || !report.description) {
-      return;
-    }
-    const origLang = (report.language_original || "EN").slice(0, 2).toLowerCase();
-    if (lang === origLang) {
-      return;
-    }
-    if (clientTranslationCache.has(cacheKey)) {
-      return;
-    }
-
+    if (!wantsTranslation || getCachedTranslation(sourceText, lang) !== undefined) return;
     let cancelled = false;
-    fetch("/api/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: report.description, targetLang: lang }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled && data?.translatedText) {
-          clientTranslationCache.set(cacheKey, data.translatedText);
-          setTranslationTick((v) => v + 1);
-        }
-      })
-      .catch(() => {});
-
+    void translateText(sourceText, lang).then((translated) => {
+      if (!cancelled && translated) setTranslationTick((v) => v + 1);
+    });
     return () => {
       cancelled = true;
     };
-  }, [lang, cacheKey, hasStaticTranslation, report.id, report.description, report.language_original]);
+  }, [wantsTranslation, sourceText, lang]);
 
-  const activeTranslated = clientTranslationCache.get(cacheKey);
-  const origLangCode = (report.language_original || "EN").slice(0, 2).toLowerCase();
-
-  const displayedDescription = hasStaticTranslation
-    ? initialText
-    : activeTranslated && lang !== origLangCode
-    ? activeTranslated
-    : initialText;
+  const activeTranslated = wantsTranslation ? getCachedTranslation(sourceText, lang) : undefined;
+  const displayedDescription = activeTranslated || initialText;
 
   const localizedModel =
     lang === "pt" && report.model_pt
@@ -290,14 +291,8 @@ function ReportCard({ report }: { report: ReportItem }) {
   const isDbPublication = Boolean(report.created_at);
   const removalHref = `${localizePath(lang, "/contact")}?${new URLSearchParams({ ref: report.id }).toString()}`;
 
-  const getTypeLabel = (type: string) => {
-    if (type === "Real Range") return t("type_real_range");
-    if (type === "Battery") return t("type_battery");
-    if (type === "Mechanical") return t("type_mechanical");
-    if (type === "Positives") return t("type_positives");
-    if (type === "Incentives") return t("type_incentives");
-    return type;
-  };
+  const getTypeLabel = (type: string) =>
+    CATEGORY_STYLES[type] ? t(CATEGORY_STYLES[type].labelKey) : type;
 
   const showModelBadge =
     localizedModel &&
@@ -320,13 +315,7 @@ function ReportCard({ report }: { report: ReportItem }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${
-            report.type === "Real Range" ? "bg-blue-900/30 text-blue-400 border border-blue-900/50" :
-            report.type === "Battery" ? "bg-orange-900/30 text-orange-400 border border-orange-900/50" :
-            report.type === "Mechanical" ? "bg-red-900/30 text-red-400 border border-red-900/50" :
-            report.type === "Incentives" ? "bg-purple-900/30 text-purple-300 border border-purple-500/50" :
-            "bg-emerald-900/30 text-emerald-400 border border-emerald-900/50"
-          }`}>
+          <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${categoryStyle(report.type).badge}`}>
             {getTypeLabel(report.type)}
           </span>
           {report.country && (
@@ -481,39 +470,11 @@ function ResultsContent({ brand, model, initial }: ResultsProps) {
   }, [brand, model, isGlobalIncentivesMode, t]);
 
 
-  const getCategoryLabel = (type: string) => {
-    if (type === "Real Range") return t("type_real_range");
-    if (type === "Battery") return t("type_battery");
-    if (type === "Mechanical") return t("type_mechanical");
-    if (type === "Positives") return t("type_positives");
-    if (type === "Incentives") return t("type_incentives");
-    return type;
-  };
+  const getCategoryLabel = (type: string) =>
+    CATEGORY_STYLES[type] ? t(CATEGORY_STYLES[type].labelKey) : type;
 
-  const getCategoryFilterClasses = (type: string, isSelected: boolean) => {
-    switch (type) {
-      case "Real Range":
-        return isSelected
-          ? "bg-blue-500/30 text-blue-200 border-blue-400 ring-2 ring-blue-500/40"
-          : "bg-blue-900/30 text-blue-400 border-blue-900/50 hover:bg-blue-900/50";
-      case "Battery":
-        return isSelected
-          ? "bg-orange-500/30 text-orange-200 border-orange-400 ring-2 ring-orange-500/40"
-          : "bg-orange-900/30 text-orange-400 border-orange-900/50 hover:bg-orange-900/50";
-      case "Mechanical":
-        return isSelected
-          ? "bg-red-500/30 text-red-200 border-red-400 ring-2 ring-red-500/40"
-          : "bg-red-900/30 text-red-400 border-red-900/50 hover:bg-red-900/50";
-      case "Incentives":
-        return isSelected
-          ? "bg-purple-500/30 text-purple-200 border-purple-400 ring-2 ring-purple-500/40"
-          : "bg-purple-900/30 text-purple-300 border-purple-500/50 hover:bg-purple-900/50";
-      default:
-        return isSelected
-          ? "bg-emerald-500/30 text-emerald-200 border-emerald-400 ring-2 ring-emerald-500/40"
-          : "bg-emerald-900/30 text-emerald-400 border-emerald-900/50 hover:bg-emerald-900/50";
-    }
-  };
+  const getCategoryFilterClasses = (type: string, isSelected: boolean) =>
+    isSelected ? categoryStyle(type).filterSelected : categoryStyle(type).filterIdle;
 
   const categoryCounts = new Map<string, number>();
   for (const r of reports) {
@@ -798,6 +759,7 @@ export default function ResultsPage({ brand, model, initial }: ResultsProps) {
   return (
     <main className="max-w-4xl mx-auto p-8 mt-8 w-full">
       <ResultsContent key={`${brand}|${model}`} brand={brand} model={model} initial={initial} />
+      <BackToTop />
     </main>
   );
 }
