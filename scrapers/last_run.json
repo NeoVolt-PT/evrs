@@ -1,5 +1,45 @@
 {
-  "last_run_utc": "2026-12-01T21:31:03.619586Z",
-  "new_registries_added": 21,
-  "total_registries_in_db": 1861
+  "last_run_utc": "2026-12-02T14:52:45.006746Z",
+  "new_registries_added": 227,
+  "total_registries_in_db": 1438,
+  "per_source_type": {
+    "forum": {
+      "fetched": 557,
+      "analyzed": 521,
+      "saved": 212,
+      "duplicate": 35,
+      "blocked": 1
+    },
+    "news": {
+      "fetched": 267,
+      "analyzed": 171,
+      "saved": 11,
+      "duplicate": 72,
+      "prefiltered": 24
+    },
+    "video": {
+      "fetched": 30,
+      "analyzed": 16,
+      "duplicate": 14
+    },
+    "official": {
+      "fetched": 76,
+      "analyzed": 28,
+      "duplicate": 48,
+      "saved": 2
+    },
+    "policy": {
+      "fetched": 30,
+      "analyzed": 19,
+      "duplicate": 11,
+      "saved": 2
+    }
+  },
+  "failed_sources": [
+    "My Nissan Leaf",
+    "CleanTechnica",
+    "Green Car Reports",
+    "YouTube: Out of Spec Reviews",
+    "YouTube: State Of Charge"
+  ]
 }
