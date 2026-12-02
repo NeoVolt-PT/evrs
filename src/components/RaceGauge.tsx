@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { useUnit } from "@/components/Providers";
+import { formatRangeKm } from "@/lib/unitConverter";
 import { computeEvrsScore, SCORED_CATEGORIES } from "@/lib/evrsScore";
 import { CATEGORY_STYLES } from "@/lib/reportCategories";
 
@@ -19,7 +19,6 @@ interface RaceGaugeProps {
 
 export default function RaceGauge({ vehicleName, reports, averageRangeKm }: RaceGaugeProps) {
   const { t } = useTranslation();
-  const { formatRangeKm } = useUnit();
 
   // Scoring rules live in src/lib/evrsScore.ts (Informational / Incentives are never scored).
   const { score, total, counts, issueCount, informationalCount } = computeEvrsScore(reports);

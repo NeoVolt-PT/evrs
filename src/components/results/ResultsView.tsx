@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import type { ReportItem, ResultsData } from "@/lib/reportsData";
 import { useTranslation } from "react-i18next";
-import { useUnit } from "@/components/Providers";
 import RaceGauge from "@/components/RaceGauge";
 import IncentivesGauge, { CountryMeasureStat } from "@/components/IncentivesGauge";
 import CountryInvestmentChart from "@/components/CountryInvestmentChart";
 import MonetizationCards from "@/components/MonetizationCards";
 import { isMeasureActive, localizeCountryName } from "@/lib/defaultIncentives";
-import { convertUnitsInText } from "@/lib/unitConverter";
+import { convertUnitsInText, formatRangeKm } from "@/lib/unitConverter";
 import { trackEvent } from "@/lib/analytics";
 import { safeHttpUrl } from "@/lib/html";
 import Disclaimer from "@/components/Disclaimer";
@@ -236,7 +235,6 @@ const DATE_LOCALES: Record<string, string> = {
 
 function ReportCard({ report }: { report: ReportItem }) {
   const { t, i18n } = useTranslation();
-  const { formatRangeKm } = useUnit();
   const lang = useLocale();
 
   const hasStaticTranslation =
@@ -437,7 +435,6 @@ interface ResultsProps {
 function ResultsContent({ brand, model, initial }: ResultsProps) {
   const { t, i18n } = useTranslation();
   const lang = useLocale();
-  const { formatRangeKm } = useUnit();
 
   const isGlobalIncentivesMode = (brand || "").toLowerCase() === "incentives";
   const reports = initial.reports;
@@ -483,11 +480,16 @@ function ResultsContent({ brand, model, initial }: ResultsProps) {
     }
   }
 
-  const availableCategories = Array.from(categoryCounts.entries()).map(([key, count]) => ({
-    key,
-    label: getCategoryLabel(key),
-    count,
-  }));
+  // Same order as the gauge (CATEGORY_STYLES key order); unknown types go last.
+  const categoryOrder = Object.keys(CATEGORY_STYLES);
+  const rank = (k: string) => (categoryOrder.includes(k) ? categoryOrder.indexOf(k) : categoryOrder.length);
+  const availableCategories = Array.from(categoryCounts.entries())
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([key, count]) => ({
+      key,
+      label: getCategoryLabel(key),
+      count,
+    }));
 
   const isIncentivesCategorySelected =
     isGlobalIncentivesMode || selectedType === "Incentives";

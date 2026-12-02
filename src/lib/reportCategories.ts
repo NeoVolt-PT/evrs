@@ -34,22 +34,7 @@ export const CATEGORY_STYLES: Record<string, CategoryStyle> = {
     filterIdle: "bg-blue-900/30 text-blue-400 border-blue-900/50 hover:bg-blue-900/50",
     filterSelected: "bg-blue-500/30 text-blue-200 border-blue-400 ring-2 ring-blue-500/40",
   },
-  Battery: {
-    labelKey: "type_battery",
-    text: "text-orange-400",
-    fill: "bg-orange-500",
-    badge: "bg-orange-900/30 text-orange-400 border border-orange-900/50",
-    filterIdle: "bg-orange-900/30 text-orange-400 border-orange-900/50 hover:bg-orange-900/50",
-    filterSelected: "bg-orange-500/30 text-orange-200 border-orange-400 ring-2 ring-orange-500/40",
-  },
-  Mechanical: {
-    labelKey: "type_mechanical",
-    text: "text-red-400",
-    fill: "bg-red-500",
-    badge: "bg-red-900/30 text-red-400 border border-red-900/50",
-    filterIdle: "bg-red-900/30 text-red-400 border-red-900/50 hover:bg-red-900/50",
-    filterSelected: "bg-red-500/30 text-red-200 border-red-400 ring-2 ring-red-500/40",
-  },
+  // Issues, from least to most severe: yellow -> orange -> red.
   Electronics: {
     labelKey: "type_electronics",
     text: "text-yellow-400",
@@ -57,6 +42,22 @@ export const CATEGORY_STYLES: Record<string, CategoryStyle> = {
     badge: "bg-yellow-900/30 text-yellow-300 border border-yellow-700/50",
     filterIdle: "bg-yellow-900/30 text-yellow-300 border-yellow-700/50 hover:bg-yellow-900/50",
     filterSelected: "bg-yellow-500/30 text-yellow-100 border-yellow-400 ring-2 ring-yellow-500/40",
+  },
+  Mechanical: {
+    labelKey: "type_mechanical",
+    text: "text-orange-400",
+    fill: "bg-orange-500",
+    badge: "bg-orange-900/30 text-orange-400 border border-orange-900/50",
+    filterIdle: "bg-orange-900/30 text-orange-400 border-orange-900/50 hover:bg-orange-900/50",
+    filterSelected: "bg-orange-500/30 text-orange-200 border-orange-400 ring-2 ring-orange-500/40",
+  },
+  Battery: {
+    labelKey: "type_battery",
+    text: "text-red-400",
+    fill: "bg-red-500",
+    badge: "bg-red-900/30 text-red-400 border border-red-900/50",
+    filterIdle: "bg-red-900/30 text-red-400 border-red-900/50 hover:bg-red-900/50",
+    filterSelected: "bg-red-500/30 text-red-200 border-red-400 ring-2 ring-red-500/40",
   },
   Informational: {
     labelKey: "type_informational",

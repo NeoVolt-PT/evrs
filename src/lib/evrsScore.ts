@@ -27,10 +27,10 @@ export const CATEGORY_VALUE: Partial<Record<ReportCategory, number>> = {
 };
 
 /** Categories that are problems (shown as issues in the gauge). */
-export const ISSUE_CATEGORIES: ReportCategory[] = ["Battery", "Mechanical", "Electronics"];
+export const ISSUE_CATEGORIES: ReportCategory[] = ["Electronics", "Mechanical", "Battery"];
 
 /** Display order of the gauge bars. */
-export const SCORED_CATEGORIES: ReportCategory[] = ["Positives", "Real Range", "Battery", "Mechanical", "Electronics"];
+export const SCORED_CATEGORIES: ReportCategory[] = ["Positives", "Real Range", "Electronics", "Mechanical", "Battery"];
 
 export const PRIOR_WEIGHT = 3;
 export const PRIOR_SCORE = 50;

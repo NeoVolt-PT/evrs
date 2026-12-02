@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { assertPublicSupabaseKey } from "./src/lib/supabaseKeyGuard";
+
+// Fail the build (and so the deploy) if a privileged Supabase key would be shipped to browsers.
+assertPublicSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 const nextConfig: NextConfig = {
   turbopack: {
