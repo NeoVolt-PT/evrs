@@ -1,44 +1,74 @@
 {
-  "last_run_utc": "2026-12-04T05:44:48.944730Z",
-  "new_registries_added": 157,
-  "total_registries_in_db": 1650,
+  "last_run_utc": "2026-12-05T13:45:48.467114Z",
+  "new_registries_added": 239,
+  "total_registries_in_db": 1889,
   "per_source_type": {
-    "forum": {
-      "fetched": 903,
-      "analyzed": 328,
-      "duplicate": 307,
-      "saved": 83,
-      "deferred": 270,
-      "blocked": 1
-    },
-    "news": {
-      "fetched": 487,
-      "analyzed": 165,
-      "saved": 57,
-      "deferred": 125,
-      "duplicate": 173,
-      "prefiltered": 24
-    },
-    "video": {
-      "fetched": 76,
-      "analyzed": 16,
-      "saved": 9,
-      "deferred": 30,
-      "prefiltered": 2,
-      "duplicate": 28
-    },
     "official": {
-      "fetched": 84,
-      "analyzed": 8,
-      "saved": 8,
-      "duplicate": 58,
-      "deferred": 18
+      "fetched": 94,
+      "analyzed": 18,
+      "saved": 18,
+      "duplicate": 72,
+      "deferred": 4
     },
     "policy": {
-      "fetched": 27,
-      "deferred": 19,
-      "duplicate": 8
+      "fetched": 19,
+      "analyzed": 19,
+      "saved": 7
+    },
+    "forum": {
+      "fetched": 469,
+      "analyzed": 306,
+      "saved": 168,
+      "deferred": 108,
+      "duplicate": 54,
+      "prefiltered": 1
+    },
+    "news": {
+      "fetched": 410,
+      "analyzed": 112,
+      "saved": 34,
+      "deferred": 131,
+      "duplicate": 145,
+      "prefiltered": 25
+    },
+    "video": {
+      "fetched": 89,
+      "analyzed": 29,
+      "saved": 12,
+      "deferred": 13,
+      "prefiltered": 2,
+      "duplicate": 45
     }
   },
-  "failed_sources": []
+  "failed_sources": [
+    "SpeakEV (UK)",
+    "Kia EV Forums",
+    "Ioniq Forum",
+    "Polestar Forum",
+    "VW ID Talk",
+    "GoingElectric (DE)",
+    "Tesla Owners Online",
+    "Model 3 Owners Club",
+    "BMW i4 Talk",
+    "Rivian Owners Forum",
+    "Chevy Bolt Forum",
+    "Equinox EV Forum",
+    "Blazer EV Forum",
+    "Search: (\"Tesla Model 3\" OR \"Tesla Model Y\" OR \"",
+    "Search: (\"BYD Seal\" OR \"BYD Dolphin\" OR \"BYD Att",
+    "Search: (\"Volkswagen ID.4\" OR \"Volkswagen ID.7\" ",
+    "Search: (\"BMW i4\" OR \"BMW iX\" OR \"Porsche Taycan",
+    "Policy: Portugal",
+    "Policy: Brazil",
+    "Policy: Spain",
+    "Policy: France",
+    "Policy: Germany",
+    "Policy: United Kingdom",
+    "Policy: United States",
+    "Policy: European Union",
+    "Policy: Norway",
+    "Policy: China",
+    "Policy: Canada",
+    "Policy: Australia"
+  ]
 }
